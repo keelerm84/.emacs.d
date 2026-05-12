@@ -637,9 +637,12 @@
 
     #+begin_src emacs-lisp
 
-      (use-package python
-	:ensure t
-	:hook (python-mode . lsp-deferred))
+      (use-package lsp-pyright
+        :ensure t
+        :hook
+        (python-mode . (lambda ()
+                         (require 'lsp-pyright)
+                         (lsp-deferred))))
 
     #+end_src
 
