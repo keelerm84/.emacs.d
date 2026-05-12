@@ -520,18 +520,20 @@
      #+begin_src emacs-lisp
 
        (defun keelerm/lsp-mode-setup ()
-	 (setq lsp-headerline-breadcrumb-segments '(path-up-to-project file symbols))
-	 (lsp-headerline-breadcrumb-mode))
+         (setq lsp-headerline-breadcrumb-segments '(path-up-to-project file symbols))
+         (lsp-headerline-breadcrumb-mode))
 
        (use-package lsp-mode
-	 :commands (lsp lsp-deferred)
-	 :hook (lsp-mode . keelerm/lsp-mode-setup)
-	 :init
-	 (setq lsp-keymap-prefix "C-c l")  ;; Or 'C-l', 's-l'
-	 (lsp-install-server nil 'omnisharp)
-	 (lsp-install-server nil 'dockerfile-ls)
-	 :config
-	 (lsp-enable-which-key-integration t))
+         :commands (lsp lsp-deferred)
+         :hook ((lsp-mode . keelerm/lsp-mode-setup)
+                (sh-mode . lsp))
+         :init
+         (setq lsp-keymap-prefix "C-c l")  ;; Or 'C-l', 's-l'
+         ;; (lsp-install-server nil 'omnisharp)
+         (lsp-install-server nil 'bash-ls)
+         ;; (lsp-install-server nil 'dockerfile-ls)
+         :config
+         (lsp-enable-which-key-integration t))
 
      #+end_src
 
