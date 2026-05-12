@@ -488,6 +488,14 @@
 
 ** Languages
 
+   #+begin_src emacs-lisp
+
+     (use-package hl-todo
+       :ensure t
+       :init (global-hl-todo-mode))
+
+   #+end_src
+
 *** IDE Features with lsp-mode
 
 **** lsp-mode
