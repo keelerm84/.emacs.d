@@ -598,6 +598,20 @@
 
     #+end_src
 
+*** Go
+
+    #+begin_src emacs-lisp
+
+      (use-package go-mode
+        :ensure t
+        :init
+        (setq gofmt-command "goimports")
+        :hook
+        (before-save . gofmt-before-save)
+        (go-mode . lsp-deferred))
+
+    #+end_src
+
 *** Haskell
 
    #+begin_src emacs-lisp
