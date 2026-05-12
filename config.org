@@ -157,6 +157,7 @@
     (tool-bar-mode -1)
     (tooltip-mode -1)
     (set-fringe-mode 10)
+    (setq-default indent-tabs-mode nil)
 
     (menu-bar-mode -1)
 
