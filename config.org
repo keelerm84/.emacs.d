@@ -591,9 +591,11 @@
 *** C#
 
     #+begin_src emacs-lisp
+
       (use-package csharp-mode
-	:ensure t
-	:hook (csharp-mode . lsp-deferred))
+        :ensure t
+        :hook (csharp-mode . lsp-deferred))
+
     #+end_src
 
 *** Haskell
