@@ -215,26 +215,26 @@
       :after evil
       :config
       (general-create-definer keelerm/leader-keys
-	:keymaps '(normal insert visual emacs)
-	:prefix "SPC"
-	:global-prefix "C-SPC")
+        :keymaps '(normal insert visual emacs)
+        :prefix "SPC"
+        :global-prefix "C-SPC")
 
       (keelerm/leader-keys
-	"b" 'helm-buffers-list
-	"w" 'save-buffer
-	"v" 'keelerm/vsplit-last-buffer
-	"h" 'keelerm/hsplit-last-buffer
-	"nt" 'neotree-toggle
-	"nf" 'neotree-find
-	"gs" 'magit-status
-	"t"  '(:ignore t :which-key "toggles")
-	"T" 'helm-imenu
-	"fde" '(lambda () (interactive) (find-file (expand-file-name "~/.emacs.d/config.org")))
-	"SPC b" 'evil-avy-goto-word-1-above
-	"SPC w" 'evil-avy-goto-word-1-below
-	"SPC F" 'evil-avy-goto-char-2-above
-	"SPC f" 'evil-avy-goto-char-2-below
-	))
+        "b" 'helm-buffers-list
+        "w" 'save-buffer
+        "v" 'keelerm/vsplit-last-buffer
+        "h" 'keelerm/hsplit-last-buffer
+        "nt" 'neotree-toggle
+        "nf" 'neotree-find
+        "gs" 'magit-status
+        "t"  '(:ignore t :which-key "toggles")
+        "T" 'helm-imenu
+        "fde" '(lambda () (interactive) (find-file (expand-file-name "~/.emacs.d/config.org")))
+        "SPC b" 'evil-avy-goto-word-1-above
+        "SPC w" 'evil-avy-goto-word-1-below
+        "SPC F" 'evil-avy-goto-char-2-above
+        "SPC f" 'evil-avy-goto-char-2-below
+        ))
 
     (use-package evil
       :init
