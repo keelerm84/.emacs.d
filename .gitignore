@@ -1,3 +1,5 @@
 /.last-package-update-day
 /elpa/
 /var/
+/eln-cache/
+*~
