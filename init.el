@@ -1,3 +1,5 @@
+;;; init.el --- Generated from config.org; edit that instead -*- lexical-binding: t -*-
+
 (defvar keelerm/default-font-size 150)
 (defvar keelerm/default-variable-font-size 150)
 (defvar keelerm/org-directory "~/Documents/Dropbox/OrgFiles/")
@@ -5,29 +7,33 @@
 ;; Make frame transparency overridable
 (defvar keelerm/frame-transparency '(95 . 95))
 
-;; The default is 800 kilobytes. Measured in bytes.
-(setq gc-cons-threshold (* 50 1000 1000))
+;; early-init.el disables GC during startup.  Once startup is done,
+;; dial the threshold back down so collections are frequent but short.
+(add-hook 'emacs-startup-hook
+          (lambda () (setq gc-cons-threshold (* 2 1000 1000))))
 
 (defun keelerm/display-startup-time ()
   (message "Emacs loaded in %s with %d garbage collections."
-	   (format "%.2f seconds"
-		   (float-time
-		    (time-subtract after-init-time before-init-time)))
-	   gcs-done))
+	       (format "%.2f seconds"
+		       (float-time
+			(time-subtract after-init-time before-init-time)))
+	       gcs-done))
 
 (add-hook 'emacs-startup-hook #'keelerm/display-startup-time)
 
 (defun keelerm/hsplit-last-buffer (prefix)
-  "Split the window vertically and display the previous buffer."
-  (interactive "p")
+  "Split the window vertically and display the previous buffer.
+With PREFIX, keep showing the current buffer in the new window."
+  (interactive "P")
   (split-window-vertically)
   (other-window 1 nil)
   (unless prefix
-    (switch-to-next-buffer)))
+	 (switch-to-next-buffer)))
 
 (defun keelerm/vsplit-last-buffer (prefix)
-  "Split the window horizontally and display the previous buffer."
-  (interactive "p")
+  "Split the window horizontally and display the previous buffer.
+With PREFIX, keep showing the current buffer in the new window."
+  (interactive "P")
   (split-window-horizontally)
   (other-window 1 nil)
   (unless prefix (switch-to-next-buffer)))
@@ -36,20 +42,18 @@
   "Removes file connected to current buffer and kills buffer."
   (interactive)
   (let ((filename (buffer-file-name))
-	(buffer (current-buffer))
-	(name (buffer-name)))
-    (if (not (and filename (file-exists-p filename)))
-	(ido-kill-buffer)
-      (when (yes-or-no-p "Are you sure you want to remove this file? ")
-	(delete-file filename)
-	(kill-buffer buffer)
-	(message "File '%s' successfully removed" filename)))))
+	     (buffer (current-buffer)))
+	 (if (not (and filename (file-exists-p filename)))
+	     (kill-current-buffer)
+	   (when (yes-or-no-p "Are you sure you want to remove this file? ")
+	     (delete-file filename)
+	     (kill-buffer buffer)
+	     (message "File '%s' successfully removed" filename)))))
 
 ;; Initialize package sources
 (require 'package)
 
 (setq package-archives '(("melpa" . "https://melpa.org/packages/")
-("org" . "https://orgmode.org/elpa/")
 ("elpa" . "https://elpa.gnu.org/packages/")))
 
 (package-initialize)
@@ -63,8 +67,15 @@
 (require 'use-package)
 (setq use-package-always-ensure t)
 
+;; Lazy-load everything by default.  Packages that must be active at
+;; startup opt back in with `:demand t'; everything else loads via
+;; `:bind', `:hook', `:mode', `:commands' or package autoloads.
+(setq use-package-always-defer t)
+
 (use-package auto-package-update
+  :demand t
   :custom
+  (auto-package-update-delete-old-versions t)
   (auto-package-update-interval 7)
   (auto-package-update-prompt-before-update t)
   (auto-package-update-hide-results t)
@@ -73,24 +84,25 @@
   (auto-package-update-at-time "09:00"))
 
 (use-package exec-path-from-shell
-  :ensure t
+  :demand t
   :config
   (add-to-list 'exec-path-from-shell-variables "TODOIST_TOKEN")
   (when (memq window-system '(mac ns x))
-    (exec-path-from-shell-initialize))
+	 (exec-path-from-shell-initialize))
   (when (daemonp)
-    (exec-path-from-shell-initialize)))
+	 (exec-path-from-shell-initialize)))
 
 ;; NOTE: If you want to move everything out of the ~/.emacs.d folder
 ;; reliably, set `user-emacs-directory` before loading no-littering!
-					;(setq user-emacs-directory "~/.cache/emacs")
+					    ;(setq user-emacs-directory "~/.cache/emacs")
 
-(use-package no-littering)
+(use-package no-littering
+  :demand t)
 
 ;; no-littering doesn't set this by default so we must place
 ;; auto save files in the same path as it uses for sessions
 (setq auto-save-file-name-transforms
-      `((".*" ,(no-littering-expand-var-file-name "auto-save/") t)))
+	  `((".*" ,(no-littering-expand-var-file-name "auto-save/") t)))
 
 (setq inhibit-startup-message t)
 
@@ -98,6 +110,7 @@
 (tool-bar-mode -1)
 (tooltip-mode -1)
 (set-fringe-mode 10)
+(setq-default indent-tabs-mode nil)
 
 (menu-bar-mode -1)
 
@@ -114,10 +127,10 @@
 
 ;; Disable line numbers for some modes
 (dolist (mode '(org-mode-hook
-		term-mode-hook
-		shell-mode-hook
-		treemacs-mode-hook
-		eshell-mode-hook))
+		    term-mode-hook
+		    shell-mode-hook
+		    treemacs-mode-hook
+		    eshell-mode-hook))
   (add-hook mode (lambda () (display-line-numbers-mode 0))))
 
 (use-package neotree
@@ -140,6 +153,7 @@
 
 (use-package general
   :after evil
+  :demand t
   :config
   (general-create-definer keelerm/leader-keys
     :keymaps '(normal insert visual emacs)
@@ -164,13 +178,13 @@
     ))
 
 (use-package evil
+  :demand t
   :init
   (setq evil-want-integration t)
   (setq evil-want-keybinding nil)
   (setq evil-want-C-u-scroll t)
   (setq evil-want-C-i-jump nil)
-  :hook
-  (add-hook 'term-mode-hook 'evil-emacs-state)
+  (setq evil-undo-system 'undo-redo)
   :config
   (evil-mode 1)
   (define-key evil-insert-state-map (kbd "C-g") 'evil-normal-state)
@@ -187,31 +201,38 @@
   (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
 
   (evil-set-initial-state 'messages-buffer-mode 'normal)
-  (evil-set-initial-state 'dashboard-mode 'normal))
+  (evil-set-initial-state 'dashboard-mode 'normal)
+  (evil-set-initial-state 'term-mode 'emacs))
 
 (use-package evil-collection
   :after evil
+  :demand t
   :config
   (evil-collection-init))
 
 (use-package evil-surround
-  :ensure t
+  :after evil
+  :demand t
   :config
   (global-evil-surround-mode 1))
 
 (use-package evil-commentary
-  :ensure t
+  :after evil
+  :demand t
   :config
   (evil-commentary-mode))
 
 (use-package doom-themes
-  :init (load-theme 'doom-gruvbox t))
+  :demand t
+  :config (load-theme 'doom-gruvbox t))
 
 (use-package all-the-icons)
 
+(setq doom-modeline-height 15)
+
 (use-package doom-modeline
-  :init (doom-modeline-mode 1)
-  :custom ((doom-modeline-height 15)))
+  :ensure t
+  :hook (after-init . doom-modeline-mode))
 
 (use-package which-key
   :defer 0
@@ -222,15 +243,16 @@
 
 (defun keelerm/org-mode-setup ()
   (setq org-adapt-indentation t
-	org-hide-leading-stars nil)
+        org-hide-leading-stars nil)
   (visual-line-mode 1))
 
 (use-package org
-  :pin org
+  :ensure nil
   :commands (org-capture org-agenda)
   :hook (org-mode . keelerm/org-mode-setup)
   :config
   (setq org-ellipsis " ▾")
+  (setq org-startup-folded t)
 
   (setq org-agenda-start-with-log-mode t)
   (setq org-log-done 'time)
@@ -239,115 +261,120 @@
   (setq org-fontify-quote-and-verse-blocks t)
   (set-face-attribute 'org-quote nil :slant 'normal :background (face-background 'org-block) :extend t)
 
-  (setq org-agenda-filesa
-	'("~/Documents/Dropbox/OrgFiles/"))
+  (setq org-agenda-files (list keelerm/org-directory))
 
   (require 'org-habit)
   (add-to-list 'org-modules 'org-habit)
   (setq org-habit-graph-column 60)
 
   (setq org-todo-keywords
-	'((sequence "TODO(t)" "NEXT(n)" "|" "DONE(d!)")
-	  (sequence "BACKLOG(b)" "PLAN(p)" "READY(r)" "ACTIVE(a)" "REVIEW(v)" "WAIT(w@/!)" "HOLD(h)" "|" "COMPLETED(c)" "CANC(k@)")))
+        '((sequence "TODO(t)" "NEXT(n)" "|" "DONE(d!)")
+          (sequence "BACKLOG(b)" "PLAN(p)" "READY(r)" "ACTIVE(a)" "REVIEW(v)" "WAIT(w@/!)" "HOLD(h)" "|" "COMPLETED(c)" "CANC(k@)")))
 
   (setq org-refile-targets
-	'(("Archive.org" :maxlevel . 1)
-	  ("Tasks.org" :maxlevel . 1)))
+        '(("Archive.org" :maxlevel . 1)
+          ("Tasks.org" :maxlevel . 1)))
 
   ;; Save Org buffers after refiling!
   (advice-add 'org-refile :after 'org-save-all-org-buffers)
 
   (setq org-tag-alist
-	'((:startgroup)
-					; Put mutually exclusive tags here
-	  (:endgroup)
-	  ("@errand" . ?E)
-	  ("@home" . ?H)
-	  ("@work" . ?W)
-	  ("agenda" . ?a)
-	  ("planning" . ?p)
-	  ("publish" . ?P)
-	  ("batch" . ?b)
-	  ("note" . ?n)
-	  ("idea" . ?i)))
+        '((:startgroup)
+                                        ; Put mutually exclusive tags here
+          (:endgroup)
+          ("@errand" . ?E)
+          ("@home" . ?H)
+          ("@work" . ?W)
+          ("agenda" . ?a)
+          ("planning" . ?p)
+          ("publish" . ?P)
+          ("batch" . ?b)
+          ("note" . ?n)
+          ("idea" . ?i)))
 
   ;; Configure custom agenda views
   (setq org-agenda-custom-commands
-	'(("d" "Dashboard"
-	   ((agenda "" ((org-deadline-warning-days 7)))
-	    (todo "NEXT"
-		  ((org-agenda-overriding-header "Next Tasks")))
-	    (tags-todo "agenda/ACTIVE" ((org-agenda-overriding-header "Active Projects")))))
+        '(("d" "Dashboard"
+           ((agenda "" ((org-deadline-warning-days 7)))
+            (todo "NEXT"
+                  ((org-agenda-overriding-header "Next Tasks")))
+            (tags-todo "agenda/ACTIVE" ((org-agenda-overriding-header "Active Projects")))))
 
-	  ("n" "Next Tasks"
-	   ((todo "NEXT"
-		  ((org-agenda-overriding-header "Next Tasks")))))
+          ("n" "Next Tasks"
+           ((todo "NEXT"
+                  ((org-agenda-overriding-header "Next Tasks")))))
 
-	  ("W" "Work Tasks" tags-todo "+work-email")
+          ("W" "Work Tasks" tags-todo "+work-email")
 
-	  ;; Low-effort next actions
-	  ("e" tags-todo "+TODO=\"NEXT\"+Effort<15&+Effort>0"
-	   ((org-agenda-overriding-header "Low Effort Tasks")
-	    (org-agenda-max-todos 20)
-	    (org-agenda-files org-agenda-files)))
+          ;; Low-effort next actions
+          ("e" tags-todo "+TODO=\"NEXT\"+Effort<15&+Effort>0"
+           ((org-agenda-overriding-header "Low Effort Tasks")
+            (org-agenda-max-todos 20)
+            (org-agenda-files org-agenda-files)))
 
-	  ("w" "Workflow Status"
-	   ((todo "WAIT"
-		  ((org-agenda-overriding-header "Waiting on External")
-		   (org-agenda-files org-agenda-files)))
-	    (todo "REVIEW"
-		  ((org-agenda-overriding-header "In Review")
-		   (org-agenda-files org-agenda-files)))
-	    (todo "PLAN"
-		  ((org-agenda-overriding-header "In Planning")
-		   (org-agenda-todo-list-sublevels nil)
-		   (org-agenda-files org-agenda-files)))
-	    (todo "BACKLOG"
-		  ((org-agenda-overriding-header "Project Backlog")
-		   (org-agenda-todo-list-sublevels nil)
-		   (org-agenda-files org-agenda-files)))
-	    (todo "READY"
-		  ((org-agenda-overriding-header "Ready for Work")
-		   (org-agenda-files org-agenda-files)))
-	    (todo "ACTIVE"
-		  ((org-agenda-overriding-header "Active Projects")
-		   (org-agenda-files org-agenda-files)))
-	    (todo "COMPLETED"
-		  ((org-agenda-overriding-header "Completed Projects")
-		   (org-agenda-files org-agenda-files)))
-	    (todo "CANC"
-		  ((org-agenda-overriding-header "Cancelled Projects")
-		   (org-agenda-files org-agenda-files)))))))
+          ("w" "Workflow Status"
+           ((todo "WAIT"
+                  ((org-agenda-overriding-header "Waiting on External")
+                   (org-agenda-files org-agenda-files)))
+            (todo "REVIEW"
+                  ((org-agenda-overriding-header "In Review")
+                   (org-agenda-files org-agenda-files)))
+            (todo "PLAN"
+                  ((org-agenda-overriding-header "In Planning")
+                   (org-agenda-todo-list-sublevels nil)
+                   (org-agenda-files org-agenda-files)))
+            (todo "BACKLOG"
+                  ((org-agenda-overriding-header "Project Backlog")
+                   (org-agenda-todo-list-sublevels nil)
+                   (org-agenda-files org-agenda-files)))
+            (todo "READY"
+                  ((org-agenda-overriding-header "Ready for Work")
+                   (org-agenda-files org-agenda-files)))
+            (todo "ACTIVE"
+                  ((org-agenda-overriding-header "Active Projects")
+                   (org-agenda-files org-agenda-files)))
+            (todo "COMPLETED"
+                  ((org-agenda-overriding-header "Completed Projects")
+                   (org-agenda-files org-agenda-files)))
+            (todo "CANC"
+                  ((org-agenda-overriding-header "Cancelled Projects")
+                   (org-agenda-files org-agenda-files)))))))
 
   (define-key global-map (kbd "C-c j")
     (lambda () (interactive) (org-capture nil "jj"))))
 
 (defun keelerm/org-mode-visual-fill ()
-  (setq visual-fill-column-width 100
-	visual-fill-column-center-text t)
-  (visual-fill-column-mode 1))
+	(setq visual-fill-column-width 100
+	      visual-fill-column-center-text t)
+	(visual-fill-column-mode 1))
 
 (use-package visual-fill-column
-  :hook (org-mode . keelerm/org-mode-visual-fill))
+	:hook (org-mode . keelerm/org-mode-visual-fill))
 
 (with-eval-after-load 'org
   (org-babel-do-load-languages
-   'org-babel-load-languages
-   '((emacs-lisp . t)
-     (python . t)
-     (swift . t)))
+	'org-babel-load-languages
+	'((emacs-lisp . t)
+	  (python . t)
+	  (swift . t)))
 
   (push '("conf-unix" . conf-unix) org-src-lang-modes))
 
 ;; Automatically tangle our Emacs.org config file when we save it
 (defun keelerm/org-babel-tangle-config ()
   (when (string-equal (file-name-directory (buffer-file-name))
-		      (expand-file-name user-emacs-directory))
-    ;; Dynamic scoping to the rescue
-    (let ((org-confirm-babel-evaluate nil))
-      (org-babel-tangle))))
+			   (expand-file-name user-emacs-directory))
+	 ;; Dynamic scoping to the rescue
+	 (let ((org-confirm-babel-evaluate nil))
+	   (org-babel-tangle))))
 
-(add-hook 'org-mode-hook (lambda () (add-hook 'after-save-hook #'keelerm/org-babel-tangle-config)))
+(defun keelerm/enable-auto-tangle ()
+  (add-hook 'after-save-hook #'keelerm/org-babel-tangle-config nil t))
+
+(add-hook 'org-mode-hook #'keelerm/enable-auto-tangle)
+
+(use-package hl-todo
+  :hook (after-init . global-hl-todo-mode))
 
 (defun keelerm/lsp-mode-setup ()
   (setq lsp-headerline-breadcrumb-segments '(path-up-to-project file symbols))
@@ -355,33 +382,49 @@
 
 (use-package lsp-mode
   :commands (lsp lsp-deferred)
-  :hook (lsp-mode . keelerm/lsp-mode-setup)
+  :hook ((lsp-mode . keelerm/lsp-mode-setup)
+         (sh-mode . lsp))
   :init
+  ;; Language servers are installed once by hand, not on every
+  ;; startup: M-x lsp-install-server RET bash-ls (or omnisharp,
+  ;; dockerfile-ls, ...).
   (setq lsp-keymap-prefix "C-c l")  ;; Or 'C-l', 's-l'
-  (lsp-install-server nil 'omnisharp)
-  (lsp-install-server nil 'dockerfile-ls)
   :config
   (lsp-enable-which-key-integration t))
 
 (use-package lsp-ui
-  :hook (lsp-mode . lsp-ui-mode)
-  :custom
-  (lsp-ui-doc-position 'bottom))
+	 :hook (lsp-mode . lsp-ui-mode)
+	 :custom
+	 (lsp-ui-doc-position 'bottom))
 
 (use-package lsp-treemacs
-  :after lsp)
+	 :commands (lsp-treemacs-symbols
+		    lsp-treemacs-references
+		    lsp-treemacs-errors-list))
 
 (use-package dockerfile-mode
-  :ensure t
-  :hook
-  (dockerfile-mode . lsp-deferred))
+	:ensure t
+	:hook
+	(dockerfile-mode . lsp-deferred))
 
 (use-package csharp-mode
   :ensure t
   :hook (csharp-mode . lsp-deferred))
 
+(defun keelerm/go-mode-setup ()
+  (add-hook 'before-save-hook #'gofmt-before-save nil t)
+  (lsp-deferred))
+
+(use-package go-mode
+  :init
+  (setq gofmt-command "goimports")
+  :hook
+  (go-mode . keelerm/go-mode-setup))
+
+;; Registers the Haskell client; load it whenever lsp-mode loads.
 (use-package lsp-haskell
-  :ensure t)
+  :after lsp-mode
+  :demand t)
 
 (use-package haskell-mode
   :ensure t
@@ -389,34 +432,36 @@
   (haskell-mode . lsp-deferred)
   (haskell-literate-mode . lsp-deferred))
 
-(use-package python
+(use-package lsp-pyright
   :ensure t
-  :hook (python-mode . lsp-deferred))
+  :hook
+  (python-mode . (lambda ()
+                   (require 'lsp-pyright)
+                   (lsp-deferred))))
 
 (use-package ruby-mode
-  :ensure t
-  :hook (ruby-mode . lsp-deferred))
+	:ensure t
+	:hook (ruby-mode . lsp-deferred))
 
 (use-package projectile-rails
-  :commands (projectile-rails-root)
-  :custom (projectile-rails-global-mode t)
-  :config
-  (define-key projectile-rails-mode-map (kbd "C-c r") 'projectile-rails-command-map))
+	:hook (projectile-mode . projectile-rails-global-mode)
+	:config
+	(define-key projectile-rails-mode-map (kbd "C-c r") 'projectile-rails-command-map))
 
 (use-package rustic
-  :ensure t)
+	:ensure t)
 
 (use-package swift-mode
-  :ensure t)
+	:ensure t)
 
 (use-package ob-swift
-  :ensure t)
+	:ensure t)
 
 (use-package markdown-mode
   :ensure t
   :mode
-  (("README.md" . gfm-mode)
-   (".mdx" . markdown-mode))
+  (("README\\.md\\'" . gfm-mode)
+	("\\.mdx\\'" . markdown-mode))
   :init (setq markdown-command "multimarkdown"))
 
 (use-package yaml-mode
@@ -424,21 +469,19 @@
 
 (use-package helm
   :diminish helm-mode
-  :init
   :bind (("M-x" . helm-M-x)
-	 ("M-y" . helm-show-kill-ring)
-	 ("C-c h" . helm-mini)
-	 ("C-x b" . helm-buffers-list)))
+	      ("M-y" . helm-show-kill-ring)
+	      ("C-c h" . helm-mini)
+	      ("C-x b" . helm-buffers-list)))
 
 (use-package helm-projectile)
 
 (use-package company
-  :after lsp-mode
   :hook (lsp-mode . company-mode)
   :bind (:map company-active-map
-	      ("<tab>" . company-complete-selection))
-  (:map lsp-mode-map
-	("<tab>" . company-indent-or-complete-common))
+		   ("<tab>" . company-complete-selection)
+		   :map lsp-mode-map
+		   ("<tab>" . company-indent-or-complete-common))
   :custom
   (company-minimum-prefix-length 1)
   (company-idle-delay 0.0))
@@ -446,7 +489,9 @@
 (use-package company-box
   :hook (company-mode . company-box-mode))
 
+;; Load after 1s of idle time rather than during startup.
 (use-package projectile
+  :defer 1
   :diminish projectile-mode
   :config (projectile-mode)
   :custom ((projectile-completion-system 'helm))
@@ -455,7 +500,7 @@
   :init
   ;; NOTE: Set this to the folder where you keep your Git repos!
   (when (file-directory-p "~/code")
-    (setq projectile-project-search-path '("~/code")))
+	 (setq projectile-project-search-path '("~/code")))
   (setq projectile-use-git-grep t)
   (setq projectile-switch-project-action #'projectile-dired))
 
@@ -468,7 +513,8 @@
 ;; - https://magit.vc/manual/forge/Token-Creation.html#Token-Creation
 ;; - https://magit.vc/manual/ghub/Getting-Started.html#Getting-Started
 (use-package forge
-  :after magit)
+  :after magit
+  :demand t)
 
 (use-package avy)
 
@@ -476,9 +522,6 @@
   :ensure t)
 
 (use-package todoist :ensure t)
-
-;; Make gc pauses faster by decreasing the threshold.
-(setq gc-cons-threshold (* 2 1000 1000))
 
 (custom-set-variables
  ;; custom-set-variables was added by Custom.

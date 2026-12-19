@@ -2,6 +2,41 @@
 #+STARTUP: overview
 #+PROPERTY: header-args:emacs-lisp :tangle ./init.el :mkdirp yes
 
+* File Header
+
+  This must stay the first tangled block so the =lexical-binding=
+  cookie lands on the first line of =init.el=.
+
+  #+begin_src emacs-lisp
+    ;;; init.el --- Generated from config.org; edit that instead -*- lexical-binding: t -*-
+  #+end_src
+
+* Early Init
+
+  =early-init.el= runs before the package system and before the first
+  frame is drawn, so this is the place to raise the GC threshold, turn
+  off package auto-activation (we call =package-initialize= ourselves
+  in =init.el=) and disable UI elements without a visible flash.
+
+  #+begin_src emacs-lisp :tangle ./early-init.el
+    ;;; early-init.el --- Generated from config.org; edit that instead -*- lexical-binding: t -*-
+
+    ;; Defer garbage collection during startup; init.el restores a
+    ;; sane value on `emacs-startup-hook'.
+    (setq gc-cons-threshold most-positive-fixnum)
+
+    ;; init.el initializes packages explicitly.
+    (setq package-enable-at-startup nil)
+
+    ;; Don't resize the frame when fonts/UI elements change during startup.
+    (setq frame-inhibit-implied-resize t)
+
+    ;; Disable UI chrome before the first frame is created.
+    (push '(menu-bar-lines . 0) default-frame-alist)
+    (push '(tool-bar-lines . 0) default-frame-alist)
+    (push '(vertical-scroll-bars) default-frame-alist)
+  #+end_src
+
 * Variables for customization
 
   #+begin_src emacs-lisp
@@ -19,8 +54,10 @@
 
   #+begin_src emacs-lisp
 
-    ;; The default is 800 kilobytes. Measured in bytes.
-    (setq gc-cons-threshold (* 50 1000 1000))
+    ;; early-init.el disables GC during startup.  Once startup is done,
+    ;; dial the threshold back down so collections are frequent but short.
+    (add-hook 'emacs-startup-hook
+              (lambda () (setq gc-cons-threshold (* 2 1000 1000))))
 
     (defun keelerm/display-startup-time ()
       (message "Emacs loaded in %s with %d garbage collections."
@@ -39,16 +76,18 @@
 
    #+begin_src emacs-lisp
      (defun keelerm/hsplit-last-buffer (prefix)
-       "Split the window vertically and display the previous buffer."
-       (interactive "p")
+       "Split the window vertically and display the previous buffer.
+     With PREFIX, keep showing the current buffer in the new window."
+       (interactive "P")
        (split-window-vertically)
        (other-window 1 nil)
        (unless prefix
 	 (switch-to-next-buffer)))
 
      (defun keelerm/vsplit-last-buffer (prefix)
-       "Split the window horizontally and display the previous buffer."
-       (interactive "p")
+       "Split the window horizontally and display the previous buffer.
+     With PREFIX, keep showing the current buffer in the new window."
+       (interactive "P")
        (split-window-horizontally)
        (other-window 1 nil)
        (unless prefix (switch-to-next-buffer)))
@@ -57,10 +96,9 @@
        "Removes file connected to current buffer and kills buffer."
        (interactive)
        (let ((filename (buffer-file-name))
-	     (buffer (current-buffer))
-	     (name (buffer-name)))
+	     (buffer (current-buffer)))
 	 (if (not (and filename (file-exists-p filename)))
-	     (ido-kill-buffer)
+	     (kill-current-buffer)
 	   (when (yes-or-no-p "Are you sure you want to remove this file? ")
 	     (delete-file filename)
 	     (kill-buffer buffer)
@@ -76,7 +114,6 @@
   (require 'package)
 
   (setq package-archives '(("melpa" . "https://melpa.org/packages/")
-  ("org" . "https://orgmode.org/elpa/")
   ("elpa" . "https://elpa.gnu.org/packages/")))
 
   (package-initialize)
@@ -90,6 +127,11 @@
   (require 'use-package)
   (setq use-package-always-ensure t)
 
+  ;; Lazy-load everything by default.  Packages that must be active at
+  ;; startup opt back in with `:demand t'; everything else loads via
+  ;; `:bind', `:hook', `:mode', `:commands' or package autoloads.
+  (setq use-package-always-defer t)
+
   #+end_src
 
 ** Automatic updates
@@ -97,7 +139,9 @@
    #+begin_src emacs-lisp
 
      (use-package auto-package-update
+       :demand t
        :custom
+       (auto-package-update-delete-old-versions t)
        (auto-package-update-interval 7)
        (auto-package-update-prompt-before-update t)
        (auto-package-update-hide-results t)
@@ -114,7 +158,7 @@
    #+begin_src emacs-lisp
 
      (use-package exec-path-from-shell
-       :ensure t
+       :demand t
        :config
        (add-to-list 'exec-path-from-shell-variables "TODOIST_TOKEN")
        (when (memq window-system '(mac ns x))
@@ -138,7 +182,8 @@
     ;; reliably, set `user-emacs-directory` before loading no-littering!
 					    ;(setq user-emacs-directory "~/.cache/emacs")
 
-    (use-package no-littering)
+    (use-package no-littering
+      :demand t)
 
     ;; no-littering doesn't set this by default so we must place
     ;; auto save files in the same path as it uses for sessions
@@ -214,6 +259,7 @@
 
     (use-package general
       :after evil
+      :demand t
       :config
       (general-create-definer keelerm/leader-keys
         :keymaps '(normal insert visual emacs)
@@ -238,14 +284,13 @@
         ))
 
     (use-package evil
+      :demand t
       :init
       (setq evil-want-integration t)
       (setq evil-want-keybinding nil)
       (setq evil-want-C-u-scroll t)
       (setq evil-want-C-i-jump nil)
       (setq evil-undo-system 'undo-redo)
-      :hook
-      (add-hook 'term-mode-hook 'evil-emacs-state)
       :config
       (evil-mode 1)
       (define-key evil-insert-state-map (kbd "C-g") 'evil-normal-state)
@@ -262,20 +307,24 @@
       (evil-global-set-key 'motion "k" 'evil-previous-visual-line)
 
       (evil-set-initial-state 'messages-buffer-mode 'normal)
-      (evil-set-initial-state 'dashboard-mode 'normal))
+      (evil-set-initial-state 'dashboard-mode 'normal)
+      (evil-set-initial-state 'term-mode 'emacs))
 
     (use-package evil-collection
       :after evil
+      :demand t
       :config
       (evil-collection-init))
 
     (use-package evil-surround
-      :ensure t
+      :after evil
+      :demand t
       :config
       (global-evil-surround-mode 1))
 
     (use-package evil-commentary
-      :ensure t
+      :after evil
+      :demand t
       :config
       (evil-commentary-mode))
 
@@ -288,7 +337,8 @@
    #+begin_src emacs-lisp
 
      (use-package doom-themes
-       :init (load-theme 'doom-gruvbox t))
+       :demand t
+       :config (load-theme 'doom-gruvbox t))
 
    #+end_src
 
@@ -331,7 +381,7 @@
       (visual-line-mode 1))
 
     (use-package org
-      :pin org
+      :ensure nil
       :commands (org-capture org-agenda)
       :hook (org-mode . keelerm/org-mode-setup)
       :config
@@ -345,8 +395,7 @@
       (setq org-fontify-quote-and-verse-blocks t)
       (set-face-attribute 'org-quote nil :slant 'normal :background (face-background 'org-block) :extend t)
 
-      (setq org-agenda-files
-            '("~/Documents/Dropbox/OrgFiles/"))
+      (setq org-agenda-files (list keelerm/org-directory))
 
       (require 'org-habit)
       (add-to-list 'org-modules 'org-habit)
@@ -479,7 +528,10 @@
 	 (let ((org-confirm-babel-evaluate nil))
 	   (org-babel-tangle))))
 
-     (add-hook 'org-mode-hook (lambda () (add-hook 'after-save-hook #'keelerm/org-babel-tangle-config)))
+     (defun keelerm/enable-auto-tangle ()
+       (add-hook 'after-save-hook #'keelerm/org-babel-tangle-config nil t))
+
+     (add-hook 'org-mode-hook #'keelerm/enable-auto-tangle)
 
 
    #+end_src
@@ -491,8 +543,7 @@
    #+begin_src emacs-lisp
 
      (use-package hl-todo
-       :ensure t
-       :init (global-hl-todo-mode))
+       :hook (after-init . global-hl-todo-mode))
 
    #+end_src
 
@@ -528,10 +579,10 @@
          :hook ((lsp-mode . keelerm/lsp-mode-setup)
                 (sh-mode . lsp))
          :init
+         ;; Language servers are installed once by hand, not on every
+         ;; startup: M-x lsp-install-server RET bash-ls (or omnisharp,
+         ;; dockerfile-ls, ...).
          (setq lsp-keymap-prefix "C-c l")  ;; Or 'C-l', 's-l'
-         ;; (lsp-install-server nil 'omnisharp)
-         (lsp-install-server nil 'bash-ls)
-         ;; (lsp-install-server nil 'dockerfile-ls)
          :config
          (lsp-enable-which-key-integration t))
 
@@ -573,7 +624,9 @@
      #+begin_src emacs-lisp
 
        (use-package lsp-treemacs
-	 :after lsp)
+	 :commands (lsp-treemacs-symbols
+		    lsp-treemacs-references
+		    lsp-treemacs-errors-list))
 
      #+end_src
 
@@ -602,21 +655,25 @@
 
     #+begin_src emacs-lisp
 
+      (defun keelerm/go-mode-setup ()
+        (add-hook 'before-save-hook #'gofmt-before-save nil t)
+        (lsp-deferred))
+
       (use-package go-mode
-        :ensure t
         :init
         (setq gofmt-command "goimports")
         :hook
-        (before-save . gofmt-before-save)
-        (go-mode . lsp-deferred))
+        (go-mode . keelerm/go-mode-setup))
 
     #+end_src
 
 *** Haskell
 
    #+begin_src emacs-lisp
+     ;; Registers the Haskell client; load it whenever lsp-mode loads.
      (use-package lsp-haskell
-       :ensure t)
+       :after lsp-mode
+       :demand t)
 
      (use-package haskell-mode
        :ensure t
@@ -655,8 +712,7 @@
 	:hook (ruby-mode . lsp-deferred))
 
       (use-package projectile-rails
-	:commands (projectile-rails-root)
-	:custom (projectile-rails-global-mode t)
+	:hook (projectile-mode . projectile-rails-global-mode)
 	:config
 	(define-key projectile-rails-mode-map (kbd "C-c r") 'projectile-rails-command-map))
 
@@ -697,8 +753,8 @@
      (use-package markdown-mode
        :ensure t
        :mode
-       (("README.md" . gfm-mode)
-	(".mdx" . markdown-mode))
+       (("README\\.md\\'" . gfm-mode)
+	("\\.mdx\\'" . markdown-mode))
        :init (setq markdown-command "multimarkdown"))
 
    #+end_src
@@ -718,7 +774,6 @@
 
      (use-package helm
        :diminish helm-mode
-       :init
        :bind (("M-x" . helm-M-x)
 	      ("M-y" . helm-show-kill-ring)
 	      ("C-c h" . helm-mini)
@@ -737,12 +792,11 @@
    #+begin_src emacs-lisp
 
      (use-package company
-       :after lsp-mode
        :hook (lsp-mode . company-mode)
        :bind (:map company-active-map
-		   ("<tab>" . company-complete-selection))
-       (:map lsp-mode-map
-	     ("<tab>" . company-indent-or-complete-common))
+		   ("<tab>" . company-complete-selection)
+		   :map lsp-mode-map
+		   ("<tab>" . company-indent-or-complete-common))
        :custom
        (company-minimum-prefix-length 1)
        (company-idle-delay 0.0))
@@ -762,7 +816,9 @@
 
    #+begin_src emacs-lisp
 
+     ;; Load after 1s of idle time rather than during startup.
      (use-package projectile
+       :defer 1
        :diminish projectile-mode
        :config (projectile-mode)
        :custom ((projectile-completion-system 'helm))
@@ -794,7 +850,8 @@
      ;; - https://magit.vc/manual/forge/Token-Creation.html#Token-Creation
      ;; - https://magit.vc/manual/ghub/Getting-Started.html#Getting-Started
      (use-package forge
-       :after magit)
+       :after magit
+       :demand t)
 
    #+end_src
 
@@ -825,18 +882,6 @@
      (use-package todoist :ensure t)
 
    #+end_src
-
-* Runtime Performance
-
-  Dial the GC threshold back down so that garbage collection happens
-  more frequently but in less time.
-
-  #+begin_src emacs-lisp
-
-    ;; Make gc pauses faster by decreasing the threshold.
-    (setq gc-cons-threshold (* 2 1000 1000))
-
-  #+end_src
 
 * Custom Variables
 
