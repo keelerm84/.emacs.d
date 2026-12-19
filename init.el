@@ -129,10 +129,9 @@ With PREFIX, keep showing the current buffer in the new window."
 (dolist (mode '(org-mode-hook
 		    term-mode-hook
 		    shell-mode-hook
-		    eshell-mode-hook))
+		    eshell-mode-hook
+		    treemacs-mode-hook))
   (add-hook mode (lambda () (display-line-numbers-mode 0))))
-
-(use-package neotree)
 
 (set-face-attribute 'default nil :font "JetBrains Mono Medium" :height keelerm/default-font-size)
 
@@ -163,8 +162,8 @@ With PREFIX, keep showing the current buffer in the new window."
     "w" 'save-buffer
     "v" 'keelerm/vsplit-last-buffer
     "h" 'keelerm/hsplit-last-buffer
-    "nt" 'neotree-toggle
-    "nf" 'neotree-find
+    "nt" 'treemacs
+    "nf" 'keelerm/treemacs-reveal
     "gs" 'magit-status
     "t"  '(:ignore t :which-key "toggles")
     "T" 'consult-imenu
@@ -568,6 +567,40 @@ With PREFIX, keep showing the current buffer in the new window."
   :defer 1
   :config
   (scry-mode-line-mode 1))
+
+(defun keelerm/treemacs-reveal ()
+  "Show the treemacs tree with the current file selected.
+Opens the tree first if it isn't visible."
+  (interactive)
+  (unless (eq (treemacs-current-visibility) 'visible)
+    (save-selected-window (treemacs)))
+  (treemacs-find-file))
+
+(use-package treemacs
+  :commands (treemacs treemacs-find-file treemacs-current-visibility)
+  :custom
+  (treemacs-width 35)
+  :config
+  (treemacs-follow-mode t)
+  (treemacs-filewatch-mode t)
+  (treemacs-project-follow-mode t)
+  ;; Asynchronous git status for the whole tree (uses python3).
+  (treemacs-git-mode 'deferred))
+
+(use-package treemacs-evil
+  :after (treemacs evil)
+  :demand t)
+
+(use-package treemacs-nerd-icons
+  :after treemacs
+  :demand t
+  :config
+  (treemacs-load-theme "nerd-icons"))
+
+;; Refresh git status in the tree after magit operations.
+(use-package treemacs-magit
+  :after (treemacs magit)
+  :demand t)
 
 (use-package avy)
 

@@ -233,10 +233,9 @@
     (dolist (mode '(org-mode-hook
 		    term-mode-hook
 		    shell-mode-hook
-		    eshell-mode-hook))
+		    eshell-mode-hook
+		    treemacs-mode-hook))
       (add-hook mode (lambda () (display-line-numbers-mode 0))))
-
-    (use-package neotree)
 
   #+end_src
 
@@ -281,8 +280,8 @@
         "w" 'save-buffer
         "v" 'keelerm/vsplit-last-buffer
         "h" 'keelerm/hsplit-last-buffer
-        "nt" 'neotree-toggle
-        "nf" 'neotree-find
+        "nt" 'treemacs
+        "nf" 'keelerm/treemacs-reveal
         "gs" 'magit-status
         "t"  '(:ignore t :which-key "toggles")
         "T" 'consult-imenu
@@ -931,6 +930,57 @@
        :defer 1
        :config
        (scry-mode-line-mode 1))
+
+   #+end_src
+
+** File Tree
+
+   [[https://github.com/Alexander-Miller/treemacs][treemacs]] is a sidebar file tree with git status colours.  It shows
+   the current project (via =project.el=) and follows the file being
+   edited.
+
+   - =SPC n t= show or hide the tree; =SPC n f= reveal the current file in it.
+   - In the tree: =RET= opens, =TAB= expands or collapses, =?= shows a
+     menu of every key, and the usual evil motions move around.
+   - =o v= / =o h= open in a vertical / horizontal split.
+   - =c f= / =c d= create a file / folder, =R= rename, =d= delete,
+     =y a= copy the absolute path.
+
+   #+begin_src emacs-lisp
+
+     (defun keelerm/treemacs-reveal ()
+       "Show the treemacs tree with the current file selected.
+     Opens the tree first if it isn't visible."
+       (interactive)
+       (unless (eq (treemacs-current-visibility) 'visible)
+         (save-selected-window (treemacs)))
+       (treemacs-find-file))
+
+     (use-package treemacs
+       :commands (treemacs treemacs-find-file treemacs-current-visibility)
+       :custom
+       (treemacs-width 35)
+       :config
+       (treemacs-follow-mode t)
+       (treemacs-filewatch-mode t)
+       (treemacs-project-follow-mode t)
+       ;; Asynchronous git status for the whole tree (uses python3).
+       (treemacs-git-mode 'deferred))
+
+     (use-package treemacs-evil
+       :after (treemacs evil)
+       :demand t)
+
+     (use-package treemacs-nerd-icons
+       :after treemacs
+       :demand t
+       :config
+       (treemacs-load-theme "nerd-icons"))
+
+     ;; Refresh git status in the tree after magit operations.
+     (use-package treemacs-magit
+       :after (treemacs magit)
+       :demand t)
 
    #+end_src
 
