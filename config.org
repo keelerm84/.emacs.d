@@ -855,6 +855,21 @@
 
    #+end_src
 
+** Scry
+
+   [[https://github.com/keelerm84/scry.el][scry.el]] is the Emacs client for scry: a dashboard of agent sessions (=M-x scry=), a mode-line count of what needs me, replies, and sending code to a session (=scry-send-region=, =scry-send-defun=).  It loads from my local checkout while it is under development.
+
+   #+begin_src emacs-lisp
+
+     (use-package scry
+       :ensure nil
+       :load-path "~/code/keelerm84/scry.el"
+       :demand t
+       :config
+       (scry-mode-line-mode 1))
+
+   #+end_src
+
 ** Ace Jump Mode
 
    #+begin_src emacs-lisp

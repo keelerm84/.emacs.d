@@ -516,6 +516,13 @@ With PREFIX, keep showing the current buffer in the new window."
   :after magit
   :demand t)
 
+(use-package scry
+  :ensure nil
+  :load-path "~/code/keelerm84/scry.el"
+  :demand t
+  :config
+  (scry-mode-line-mode 1))
+
 (use-package avy)
 
 (use-package rg
