@@ -68,16 +68,7 @@ With PREFIX, keep showing the current buffer in the new window."
 ;; `:bind', `:hook', `:mode', `:commands' or package autoloads.
 (setq use-package-always-defer t)
 
-(use-package auto-package-update
-  :demand t
-  :custom
-  (auto-package-update-delete-old-versions t)
-  (auto-package-update-interval 7)
-  (auto-package-update-prompt-before-update t)
-  (auto-package-update-hide-results t)
-  :config
-  (auto-package-update-maybe)
-  (auto-package-update-at-time "09:00"))
+(setopt package-native-compile t)
 
 (use-package exec-path-from-shell
   :demand t
@@ -94,6 +85,12 @@ With PREFIX, keep showing the current buffer in the new window."
 
 (use-package no-littering
   :demand t)
+
+;; init.el is generated from config.org, so anything Customize
+;; wrote there would be overwritten on the next tangle.  Keep it in
+;; its own file instead.
+(setq custom-file (no-littering-expand-etc-file-name "custom.el"))
+(load custom-file 'noerror 'nomessage)
 
 ;; no-littering doesn't set this by default so we must place
 ;; auto save files in the same path as it uses for sessions
@@ -115,6 +112,13 @@ With PREFIX, keep showing the current buffer in the new window."
 
 (setopt use-short-answers t)
 (set-default 'truncate-lines t)
+
+;; Reload files changed on disk (git checkouts, edits by agents).
+(global-auto-revert-mode 1)
+;; Insert the closing bracket/quote automatically.
+(electric-pair-mode 1)
+;; Smooth pixel-based scrolling.
+(pixel-scroll-precision-mode 1)
 
 (set-frame-parameter (selected-frame) 'alpha keelerm/frame-transparency)
 (add-to-list 'default-frame-alist `(alpha . ,keelerm/frame-transparency))
@@ -386,6 +390,18 @@ With PREFIX, keep showing the current buffer in the new window."
 (use-package hl-todo
   :hook (after-init . global-hl-todo-mode))
 
+(setopt treesit-auto-install-grammar 'always)
+(setopt treesit-enabled-modes
+        '(bash-ts-mode
+          csharp-ts-mode
+          dockerfile-ts-mode
+          go-ts-mode
+          go-mod-ts-mode
+          python-ts-mode
+          ruby-ts-mode
+          rust-ts-mode
+          yaml-ts-mode))
+
 (defun keelerm/lsp-mode-setup ()
   (setq lsp-headerline-breadcrumb-segments '(path-up-to-project file symbols))
   (lsp-headerline-breadcrumb-mode))
@@ -400,7 +416,8 @@ With PREFIX, keep showing the current buffer in the new window."
   :commands (lsp lsp-deferred)
   :hook ((lsp-mode . keelerm/lsp-mode-setup)
          (lsp-completion-mode . keelerm/lsp-mode-setup-completion)
-         (sh-mode . lsp))
+         (sh-mode . lsp-deferred)
+         (bash-ts-mode . lsp-deferred))
   :custom
   (lsp-completion-provider :none)
   :init
@@ -416,24 +433,16 @@ With PREFIX, keep showing the current buffer in the new window."
 	 :custom
 	 (lsp-ui-doc-position 'bottom))
 
-(use-package dockerfile-mode
-	:hook
-	(dockerfile-mode . lsp-deferred))
+(add-hook 'dockerfile-ts-mode-hook #'lsp-deferred)
 
-;; Built in since Emacs 29.
-(use-package csharp-mode
-  :ensure nil
-  :hook (csharp-mode . lsp-deferred))
+(add-hook 'csharp-ts-mode-hook #'lsp-deferred)
 
-(defun keelerm/go-mode-setup ()
-  (add-hook 'before-save-hook #'gofmt-before-save nil t)
+(defun keelerm/go-ts-mode-setup ()
+  (add-hook 'before-save-hook #'lsp-format-buffer nil t)
+  (add-hook 'before-save-hook #'lsp-organize-imports nil t)
   (lsp-deferred))
 
-(use-package go-mode
-  :custom
-  (gofmt-command "goimports")
-  :hook
-  (go-mode . keelerm/go-mode-setup))
+(add-hook 'go-ts-mode-hook #'keelerm/go-ts-mode-setup)
 
 ;; Registers the Haskell client; load it whenever lsp-mode loads.
 (use-package lsp-haskell
@@ -447,21 +456,13 @@ With PREFIX, keep showing the current buffer in the new window."
 
 (use-package lsp-pyright
   :hook
-  (python-mode . (lambda ()
+  (python-ts-mode . (lambda ()
                    (require 'lsp-pyright)
                    (lsp-deferred))))
 
-;; Built in.
-(use-package ruby-mode
-	:ensure nil
-	:hook (ruby-mode . lsp-deferred))
+(add-hook 'ruby-ts-mode-hook #'lsp-deferred)
 
-(use-package projectile-rails
-	:hook (projectile-mode . projectile-rails-global-mode)
-	:config
-	(define-key projectile-rails-mode-map (kbd "C-c r") 'projectile-rails-command-map))
-
-(use-package rustic)
+(add-hook 'rust-ts-mode-hook #'lsp-deferred)
 
 (use-package swift-mode)
 
@@ -472,8 +473,6 @@ With PREFIX, keep showing the current buffer in the new window."
   (("README\\.md\\'" . gfm-mode)
 	("\\.mdx\\'" . markdown-mode))
   :custom (markdown-command "multimarkdown"))
-
-(use-package yaml-mode)
 
 ;; Keep minibuffer history across restarts so recent picks sort first.
 (use-package savehist
@@ -505,9 +504,6 @@ With PREFIX, keep showing the current buffer in the new window."
          ("M-s r"   . consult-ripgrep)
          ("M-s l"   . consult-line))
   :custom
-  ;; Use projectile's idea of the project root for consult-ripgrep,
-  ;; consult-buffer's project sources, etc.
-  (consult-project-function (lambda (_) (projectile-project-root)))
   (xref-show-xrefs-function #'consult-xref)
   (xref-show-definitions-function #'consult-xref))
 
@@ -545,19 +541,13 @@ With PREFIX, keep showing the current buffer in the new window."
   :config
   (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
 
-;; Load after 1s of idle time rather than during startup.
-(use-package projectile
-  :defer 1
-  :diminish projectile-mode
-  :bind-keymap
-  ("C-c p" . projectile-command-map)
+(use-package project
+  :ensure nil
+  :init
+  ;; project-prefix-map is defined at startup (it backs C-x p).
+  (keymap-global-set "C-c p" project-prefix-map)
   :custom
-  (projectile-completion-system 'default)
-  (projectile-project-search-path '("~/code"))
-  (projectile-use-git-grep t)
-  (projectile-switch-project-action #'projectile-dired)
-  :config
-  (projectile-mode))
+  (project-switch-commands #'project-dired))
 
 (use-package magit
   :commands magit-status
@@ -584,16 +574,3 @@ With PREFIX, keep showing the current buffer in the new window."
 (use-package rg)
 
 (use-package todoist)
-
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(safe-local-variable-values '((lsp-csharp-solution-file . "./NxCoreToPubSub.sln"))))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )
