@@ -60,10 +60,6 @@ With PREFIX, keep showing the current buffer in the new window."
 (unless package-archive-contents
 (package-refresh-contents))
 
-;; Initialize use-package on non-Linux platforms
-(unless (package-installed-p 'use-package)
-(package-install 'use-package))
-
 (require 'use-package)
 (setq use-package-always-ensure t)
 
@@ -117,7 +113,7 @@ With PREFIX, keep showing the current buffer in the new window."
 (column-number-mode)
 (global-display-line-numbers-mode t)
 
-(defalias 'yes-or-no-p 'y-or-n-p)
+(setopt use-short-answers t)
 (set-default 'truncate-lines t)
 
 (set-frame-parameter (selected-frame) 'alpha keelerm/frame-transparency)
@@ -129,12 +125,10 @@ With PREFIX, keep showing the current buffer in the new window."
 (dolist (mode '(org-mode-hook
 		    term-mode-hook
 		    shell-mode-hook
-		    treemacs-mode-hook
 		    eshell-mode-hook))
   (add-hook mode (lambda () (display-line-numbers-mode 0))))
 
-(use-package neotree
-  :ensure t)
+(use-package neotree)
 
 (set-face-attribute 'default nil :font "JetBrains Mono Medium" :height keelerm/default-font-size)
 
@@ -226,122 +220,135 @@ With PREFIX, keep showing the current buffer in the new window."
   :demand t
   :config (load-theme 'doom-gruvbox t))
 
-(use-package all-the-icons)
-
-(setq doom-modeline-height 15)
-
 (use-package doom-modeline
-  :ensure t
-  :hook (after-init . doom-modeline-mode))
+  :hook (after-init . doom-modeline-mode)
+  :custom
+  (doom-modeline-height 15))
 
 (use-package which-key
   :defer 0
   :diminish which-key-mode
+  :custom
+  (which-key-idle-delay 1)
   :config
-  (which-key-mode)
-  (setq which-key-idle-delay 1))
+  (which-key-mode))
 
 (defun keelerm/org-mode-setup ()
-  (setq org-adapt-indentation t
-        org-hide-leading-stars nil)
   (visual-line-mode 1))
+
+(defun keelerm/org-capture-journal ()
+  "Capture a timestamped entry into today's journal file."
+  (interactive)
+  (org-capture nil "jj"))
+
+(defun keelerm/org-journal-file ()
+  "Path of today's journal file, e.g. journal/20261218."
+  (expand-file-name (format-time-string "journal/%Y%m%d")
+                    keelerm/org-directory))
 
 (use-package org
   :ensure nil
   :commands (org-capture org-agenda)
   :hook (org-mode . keelerm/org-mode-setup)
+  :bind ("C-c j" . keelerm/org-capture-journal)
+  ;; Journal files (journal/YYYYMMDD) have no .org extension.
+  :mode ("/journal/[0-9]\\{8\\}\\'" . org-mode)
+  :custom
+  (org-adapt-indentation t)
+  (org-hide-leading-stars nil)
+  (org-ellipsis " ▾")
+  (org-startup-folded t)
+
+  (org-agenda-start-with-log-mode t)
+  (org-log-done 'time)
+  (org-log-into-drawer t)
+
+  (org-fontify-quote-and-verse-blocks t)
+
+  (org-agenda-files (list keelerm/org-directory))
+
+  (org-habit-graph-column 60)
+
+  (org-todo-keywords
+   '((sequence "TODO(t)" "NEXT(n)" "|" "DONE(d!)")
+     (sequence "BACKLOG(b)" "PLAN(p)" "READY(r)" "ACTIVE(a)" "REVIEW(v)" "WAIT(w@/!)" "HOLD(h)" "|" "COMPLETED(c)" "CANC(k@)")))
+
+  (org-refile-targets
+   '(("Archive.org" :maxlevel . 1)
+     ("Tasks.org" :maxlevel . 1)))
+
+  (org-tag-alist
+   '((:startgroup)
+     ;; Put mutually exclusive tags here
+     (:endgroup)
+     ("@errand" . ?E)
+     ("@home" . ?H)
+     ("@work" . ?W)
+     ("agenda" . ?a)
+     ("planning" . ?p)
+     ("publish" . ?P)
+     ("batch" . ?b)
+     ("note" . ?n)
+     ("idea" . ?i)))
+
+  ;; Journal entries go to one file per day under journal/, in the
+  ;; same layout as the existing entries there:
+  ;;   * Thursday, 12/18/2026
+  ;;   ** 09:30 What I did
+  (org-capture-templates
+   '(("j" "Journal")
+     ("jj" "Journal entry" entry
+      (file+headline keelerm/org-journal-file
+                     (lambda () (format-time-string "%A, %m/%d/%Y")))
+      "* %<%H:%M> %?"
+      :empty-lines 1)))
+
+  ;; Custom agenda views
+  (org-agenda-custom-commands
+   '(("d" "Dashboard"
+      ((agenda "" ((org-deadline-warning-days 7)))
+       (todo "NEXT"
+             ((org-agenda-overriding-header "Next Tasks")))
+       (tags-todo "agenda/ACTIVE" ((org-agenda-overriding-header "Active Projects")))))
+
+     ("n" "Next Tasks"
+      ((todo "NEXT"
+             ((org-agenda-overriding-header "Next Tasks")))))
+
+     ("W" "Work Tasks" tags-todo "+work-email")
+
+     ;; Low-effort next actions
+     ("e" tags-todo "+TODO=\"NEXT\"+Effort<15&+Effort>0"
+      ((org-agenda-overriding-header "Low Effort Tasks")
+       (org-agenda-max-todos 20)))
+
+     ("w" "Workflow Status"
+      ((todo "WAIT"
+             ((org-agenda-overriding-header "Waiting on External")))
+       (todo "REVIEW"
+             ((org-agenda-overriding-header "In Review")))
+       (todo "PLAN"
+             ((org-agenda-overriding-header "In Planning")
+              (org-agenda-todo-list-sublevels nil)))
+       (todo "BACKLOG"
+             ((org-agenda-overriding-header "Project Backlog")
+              (org-agenda-todo-list-sublevels nil)))
+       (todo "READY"
+             ((org-agenda-overriding-header "Ready for Work")))
+       (todo "ACTIVE"
+             ((org-agenda-overriding-header "Active Projects")))
+       (todo "COMPLETED"
+             ((org-agenda-overriding-header "Completed Projects")))
+       (todo "CANC"
+             ((org-agenda-overriding-header "Cancelled Projects")))))))
   :config
-  (setq org-ellipsis " ▾")
-  (setq org-startup-folded t)
-
-  (setq org-agenda-start-with-log-mode t)
-  (setq org-log-done 'time)
-  (setq org-log-into-drawer t)
-
-  (setq org-fontify-quote-and-verse-blocks t)
   (set-face-attribute 'org-quote nil :slant 'normal :background (face-background 'org-block) :extend t)
-
-  (setq org-agenda-files (list keelerm/org-directory))
 
   (require 'org-habit)
   (add-to-list 'org-modules 'org-habit)
-  (setq org-habit-graph-column 60)
-
-  (setq org-todo-keywords
-        '((sequence "TODO(t)" "NEXT(n)" "|" "DONE(d!)")
-          (sequence "BACKLOG(b)" "PLAN(p)" "READY(r)" "ACTIVE(a)" "REVIEW(v)" "WAIT(w@/!)" "HOLD(h)" "|" "COMPLETED(c)" "CANC(k@)")))
-
-  (setq org-refile-targets
-        '(("Archive.org" :maxlevel . 1)
-          ("Tasks.org" :maxlevel . 1)))
 
   ;; Save Org buffers after refiling!
-  (advice-add 'org-refile :after 'org-save-all-org-buffers)
-
-  (setq org-tag-alist
-        '((:startgroup)
-                                        ; Put mutually exclusive tags here
-          (:endgroup)
-          ("@errand" . ?E)
-          ("@home" . ?H)
-          ("@work" . ?W)
-          ("agenda" . ?a)
-          ("planning" . ?p)
-          ("publish" . ?P)
-          ("batch" . ?b)
-          ("note" . ?n)
-          ("idea" . ?i)))
-
-  ;; Configure custom agenda views
-  (setq org-agenda-custom-commands
-        '(("d" "Dashboard"
-           ((agenda "" ((org-deadline-warning-days 7)))
-            (todo "NEXT"
-                  ((org-agenda-overriding-header "Next Tasks")))
-            (tags-todo "agenda/ACTIVE" ((org-agenda-overriding-header "Active Projects")))))
-
-          ("n" "Next Tasks"
-           ((todo "NEXT"
-                  ((org-agenda-overriding-header "Next Tasks")))))
-
-          ("W" "Work Tasks" tags-todo "+work-email")
-
-          ;; Low-effort next actions
-          ("e" tags-todo "+TODO=\"NEXT\"+Effort<15&+Effort>0"
-           ((org-agenda-overriding-header "Low Effort Tasks")
-            (org-agenda-max-todos 20)
-            (org-agenda-files org-agenda-files)))
-
-          ("w" "Workflow Status"
-           ((todo "WAIT"
-                  ((org-agenda-overriding-header "Waiting on External")
-                   (org-agenda-files org-agenda-files)))
-            (todo "REVIEW"
-                  ((org-agenda-overriding-header "In Review")
-                   (org-agenda-files org-agenda-files)))
-            (todo "PLAN"
-                  ((org-agenda-overriding-header "In Planning")
-                   (org-agenda-todo-list-sublevels nil)
-                   (org-agenda-files org-agenda-files)))
-            (todo "BACKLOG"
-                  ((org-agenda-overriding-header "Project Backlog")
-                   (org-agenda-todo-list-sublevels nil)
-                   (org-agenda-files org-agenda-files)))
-            (todo "READY"
-                  ((org-agenda-overriding-header "Ready for Work")
-                   (org-agenda-files org-agenda-files)))
-            (todo "ACTIVE"
-                  ((org-agenda-overriding-header "Active Projects")
-                   (org-agenda-files org-agenda-files)))
-            (todo "COMPLETED"
-                  ((org-agenda-overriding-header "Completed Projects")
-                   (org-agenda-files org-agenda-files)))
-            (todo "CANC"
-                  ((org-agenda-overriding-header "Cancelled Projects")
-                   (org-agenda-files org-agenda-files)))))))
-
-  (define-key global-map (kbd "C-c j")
-    (lambda () (interactive) (org-capture nil "jj"))))
+  (advice-add 'org-refile :after 'org-save-all-org-buffers))
 
 (defun keelerm/org-mode-visual-fill ()
 	(setq visual-fill-column-width 100
@@ -397,18 +404,13 @@ With PREFIX, keep showing the current buffer in the new window."
 	 :custom
 	 (lsp-ui-doc-position 'bottom))
 
-(use-package lsp-treemacs
-	 :commands (lsp-treemacs-symbols
-		    lsp-treemacs-references
-		    lsp-treemacs-errors-list))
-
 (use-package dockerfile-mode
-	:ensure t
 	:hook
 	(dockerfile-mode . lsp-deferred))
 
+;; Built in since Emacs 29.
 (use-package csharp-mode
-  :ensure t
+  :ensure nil
   :hook (csharp-mode . lsp-deferred))
 
 (defun keelerm/go-mode-setup ()
@@ -416,8 +418,8 @@ With PREFIX, keep showing the current buffer in the new window."
   (lsp-deferred))
 
 (use-package go-mode
-  :init
-  (setq gofmt-command "goimports")
+  :custom
+  (gofmt-command "goimports")
   :hook
   (go-mode . keelerm/go-mode-setup))
 
@@ -427,20 +429,19 @@ With PREFIX, keep showing the current buffer in the new window."
   :demand t)
 
 (use-package haskell-mode
-  :ensure t
   :hook
   (haskell-mode . lsp-deferred)
   (haskell-literate-mode . lsp-deferred))
 
 (use-package lsp-pyright
-  :ensure t
   :hook
   (python-mode . (lambda ()
                    (require 'lsp-pyright)
                    (lsp-deferred))))
 
+;; Built in.
 (use-package ruby-mode
-	:ensure t
+	:ensure nil
 	:hook (ruby-mode . lsp-deferred))
 
 (use-package projectile-rails
@@ -448,24 +449,19 @@ With PREFIX, keep showing the current buffer in the new window."
 	:config
 	(define-key projectile-rails-mode-map (kbd "C-c r") 'projectile-rails-command-map))
 
-(use-package rustic
-	:ensure t)
+(use-package rustic)
 
-(use-package swift-mode
-	:ensure t)
+(use-package swift-mode)
 
-(use-package ob-swift
-	:ensure t)
+(use-package ob-swift)
 
 (use-package markdown-mode
-  :ensure t
   :mode
   (("README\\.md\\'" . gfm-mode)
 	("\\.mdx\\'" . markdown-mode))
-  :init (setq markdown-command "multimarkdown"))
+  :custom (markdown-command "multimarkdown"))
 
-(use-package yaml-mode
-  :ensure t)
+(use-package yaml-mode)
 
 (use-package helm
   :diminish helm-mode
@@ -493,16 +489,15 @@ With PREFIX, keep showing the current buffer in the new window."
 (use-package projectile
   :defer 1
   :diminish projectile-mode
-  :config (projectile-mode)
-  :custom ((projectile-completion-system 'helm))
   :bind-keymap
   ("C-c p" . projectile-command-map)
-  :init
-  ;; NOTE: Set this to the folder where you keep your Git repos!
-  (when (file-directory-p "~/code")
-	 (setq projectile-project-search-path '("~/code")))
-  (setq projectile-use-git-grep t)
-  (setq projectile-switch-project-action #'projectile-dired))
+  :custom
+  (projectile-completion-system 'helm)
+  (projectile-project-search-path '("~/code"))
+  (projectile-use-git-grep t)
+  (projectile-switch-project-action #'projectile-dired)
+  :config
+  (projectile-mode))
 
 (use-package magit
   :commands magit-status
@@ -519,16 +514,16 @@ With PREFIX, keep showing the current buffer in the new window."
 (use-package scry
   :ensure nil
   :load-path "~/code/keelerm84/scry.el"
-  :demand t
+  ;; Load after 1s of idle time; the mode-line count appears then.
+  :defer 1
   :config
   (scry-mode-line-mode 1))
 
 (use-package avy)
 
-(use-package rg
-  :ensure t)
+(use-package rg)
 
-(use-package todoist :ensure t)
+(use-package todoist)
 
 (custom-set-variables
  ;; custom-set-variables was added by Custom.
