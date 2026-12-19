@@ -129,9 +129,10 @@ With PREFIX, keep showing the current buffer in the new window."
 (dolist (mode '(org-mode-hook
 		    term-mode-hook
 		    shell-mode-hook
-		    eshell-mode-hook
-		    dired-mode-hook))
+		    eshell-mode-hook))
   (add-hook mode (lambda () (display-line-numbers-mode 0))))
+
+(use-package neotree)
 
 (set-face-attribute 'default nil :font "JetBrains Mono Medium" :height keelerm/default-font-size)
 
@@ -162,8 +163,8 @@ With PREFIX, keep showing the current buffer in the new window."
     "w" 'save-buffer
     "v" 'keelerm/vsplit-last-buffer
     "h" 'keelerm/hsplit-last-buffer
-    "nt" 'dirvish-side
-    "nf" 'dirvish
+    "nt" 'neotree-toggle
+    "nf" 'neotree-find
     "gs" 'magit-status
     "t"  '(:ignore t :which-key "toggles")
     "T" 'consult-imenu
@@ -567,38 +568,6 @@ With PREFIX, keep showing the current buffer in the new window."
   :defer 1
   :config
   (scry-mode-line-mode 1))
-
-(use-package dired
-  :ensure nil
-  :custom
-  (dired-listing-switches
-   "-l --almost-all --human-readable --group-directories-first --no-group")
-  ;; With two dired windows open, copy/move targets the other one.
-  (dired-dwim-target t)
-  ;; Deleting from dired moves files to the trash.
-  (delete-by-moving-to-trash t))
-
-;; Load after 1s of idle time (0.12s if done during startup); the
-;; SPC n commands load it on demand if used sooner.
-(use-package dirvish
-  :defer 1
-  :custom
-  (dirvish-attributes
-   '(nerd-icons file-time file-size collapse subtree-state vc-state git-msg))
-  (dirvish-side-attributes '(vc-state nerd-icons collapse file-size))
-  (dirvish-mode-line-format
-   '(:left (sort symlink) :right (omit yank index)))
-  :config
-  (dirvish-override-dired-mode 1)
-  (dirvish-side-follow-mode 1)
-  (evil-define-key 'normal dirvish-mode-map
-    (kbd "?")   #'dirvish-dispatch
-    (kbd "TAB") #'dirvish-subtree-toggle
-    (kbd "h")   #'dired-up-directory
-    (kbd "l")   #'dired-find-file
-    (kbd "s")   #'dirvish-quicksort
-    (kbd "y")   #'dirvish-yank-menu
-    (kbd "q")   #'dirvish-quit))
 
 (use-package avy)
 

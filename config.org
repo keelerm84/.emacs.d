@@ -233,9 +233,10 @@
     (dolist (mode '(org-mode-hook
 		    term-mode-hook
 		    shell-mode-hook
-		    eshell-mode-hook
-		    dired-mode-hook))
+		    eshell-mode-hook))
       (add-hook mode (lambda () (display-line-numbers-mode 0))))
+
+    (use-package neotree)
 
   #+end_src
 
@@ -280,8 +281,8 @@
         "w" 'save-buffer
         "v" 'keelerm/vsplit-last-buffer
         "h" 'keelerm/hsplit-last-buffer
-        "nt" 'dirvish-side
-        "nf" 'dirvish
+        "nt" 'neotree-toggle
+        "nf" 'neotree-find
         "gs" 'magit-status
         "t"  '(:ignore t :which-key "toggles")
         "T" 'consult-imenu
@@ -930,58 +931,6 @@
        :defer 1
        :config
        (scry-mode-line-mode 1))
-
-   #+end_src
-
-** File Manager
-
-   [[https://github.com/alexluigit/dirvish][dirvish]] takes over dired: icons, git status, file previews, a
-   collapsible tree, and a sidebar.
-
-   - =SPC n t= sidebar for the current project; follows the current
-     file.  From inside the sidebar it hides it.
-   - =SPC n f= full-frame file manager with a preview pane.
-   - In dirvish: =?= menu of all commands, =TAB= expand or collapse a
-     directory, =h= / =l= up a directory / open, =s= sort, =y= copy,
-     move or link marked files, =q= quit.
-
-   Previews use =vipsthumbnail= (images), =pdftoppm= (PDFs) and =7z=
-   (archives).  Video thumbnails need =ffmpegthumbnailer=, and
-   =dirvish-fd= needs =fd=.
-
-   #+begin_src emacs-lisp
-
-     (use-package dired
-       :ensure nil
-       :custom
-       (dired-listing-switches
-        "-l --almost-all --human-readable --group-directories-first --no-group")
-       ;; With two dired windows open, copy/move targets the other one.
-       (dired-dwim-target t)
-       ;; Deleting from dired moves files to the trash.
-       (delete-by-moving-to-trash t))
-
-     ;; Load after 1s of idle time (0.12s if done during startup); the
-     ;; SPC n commands load it on demand if used sooner.
-     (use-package dirvish
-       :defer 1
-       :custom
-       (dirvish-attributes
-        '(nerd-icons file-time file-size collapse subtree-state vc-state git-msg))
-       (dirvish-side-attributes '(vc-state nerd-icons collapse file-size))
-       (dirvish-mode-line-format
-        '(:left (sort symlink) :right (omit yank index)))
-       :config
-       (dirvish-override-dired-mode 1)
-       (dirvish-side-follow-mode 1)
-       (evil-define-key 'normal dirvish-mode-map
-         (kbd "?")   #'dirvish-dispatch
-         (kbd "TAB") #'dirvish-subtree-toggle
-         (kbd "h")   #'dired-up-directory
-         (kbd "l")   #'dired-find-file
-         (kbd "s")   #'dirvish-quicksort
-         (kbd "y")   #'dirvish-yank-menu
-         (kbd "q")   #'dirvish-quit))
 
    #+end_src
 
