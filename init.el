@@ -155,7 +155,7 @@ With PREFIX, keep showing the current buffer in the new window."
     :global-prefix "C-SPC")
 
   (keelerm/leader-keys
-    "b" 'helm-buffers-list
+    "b" 'consult-buffer
     "w" 'save-buffer
     "v" 'keelerm/vsplit-last-buffer
     "h" 'keelerm/hsplit-last-buffer
@@ -163,7 +163,10 @@ With PREFIX, keep showing the current buffer in the new window."
     "nf" 'neotree-find
     "gs" 'magit-status
     "t"  '(:ignore t :which-key "toggles")
-    "T" 'helm-imenu
+    "T" 'consult-imenu
+    "sl" 'consult-line
+    "sr" 'consult-ripgrep
+    "." 'embark-act
     "fde" '(lambda () (interactive) (find-file (expand-file-name "~/.emacs.d/config.org")))
     "SPC b" 'evil-avy-goto-word-1-above
     "SPC w" 'evil-avy-goto-word-1-below
@@ -387,10 +390,19 @@ With PREFIX, keep showing the current buffer in the new window."
   (setq lsp-headerline-breadcrumb-segments '(path-up-to-project file symbols))
   (lsp-headerline-breadcrumb-mode))
 
+;; Completion UI is corfu (see In-Buffer Completion); make
+;; lsp's completions use orderless matching like everything else.
+(defun keelerm/lsp-mode-setup-completion ()
+  (setf (alist-get 'styles (alist-get 'lsp-capf completion-category-defaults))
+        '(orderless)))
+
 (use-package lsp-mode
   :commands (lsp lsp-deferred)
   :hook ((lsp-mode . keelerm/lsp-mode-setup)
+         (lsp-completion-mode . keelerm/lsp-mode-setup-completion)
          (sh-mode . lsp))
+  :custom
+  (lsp-completion-provider :none)
   :init
   ;; Language servers are installed once by hand, not on every
   ;; startup: M-x lsp-install-server RET bash-ls (or omnisharp,
@@ -463,27 +475,75 @@ With PREFIX, keep showing the current buffer in the new window."
 
 (use-package yaml-mode)
 
-(use-package helm
-  :diminish helm-mode
-  :bind (("M-x" . helm-M-x)
-	      ("M-y" . helm-show-kill-ring)
-	      ("C-c h" . helm-mini)
-	      ("C-x b" . helm-buffers-list)))
+;; Keep minibuffer history across restarts so recent picks sort first.
+(use-package savehist
+  :ensure nil
+  :init (savehist-mode))
 
-(use-package helm-projectile)
-
-(use-package company
-  :hook (lsp-mode . company-mode)
-  :bind (:map company-active-map
-		   ("<tab>" . company-complete-selection)
-		   :map lsp-mode-map
-		   ("<tab>" . company-indent-or-complete-common))
+(use-package vertico
+  :init (vertico-mode)
   :custom
-  (company-minimum-prefix-length 1)
-  (company-idle-delay 0.0))
+  (vertico-cycle t))
 
-(use-package company-box
-  :hook (company-mode . company-box-mode))
+(use-package orderless
+  :demand t
+  :custom
+  (completion-styles '(orderless basic))
+  (completion-category-defaults nil)
+  ;; Let file paths complete by prefix per component (~/c/k/s -> ~/code/keelerm84/scry.el).
+  (completion-category-overrides '((file (styles partial-completion)))))
+
+(use-package marginalia
+  :init (marginalia-mode))
+
+(use-package consult
+  :bind (("C-x b"   . consult-buffer)
+         ("C-c h"   . consult-buffer)
+         ("M-y"     . consult-yank-pop)
+         ("M-g g"   . consult-goto-line)
+         ("M-g i"   . consult-imenu)
+         ("M-s r"   . consult-ripgrep)
+         ("M-s l"   . consult-line))
+  :custom
+  ;; Use projectile's idea of the project root for consult-ripgrep,
+  ;; consult-buffer's project sources, etc.
+  (consult-project-function (lambda (_) (projectile-project-root)))
+  (xref-show-xrefs-function #'consult-xref)
+  (xref-show-definitions-function #'consult-xref))
+
+(use-package embark
+  :bind (("C-." . embark-act)
+         ("C-h B" . embark-bindings)))
+
+;; Lets embark export consult results (e.g. ripgrep hits) to a
+;; grep buffer, and previews candidates in embark collect buffers.
+(use-package embark-consult
+  :hook (embark-collect-mode . consult-preview-at-point-mode))
+
+;; TAB indents first, then completes.
+(setopt tab-always-indent 'complete)
+
+(use-package corfu
+  :hook (prog-mode . corfu-mode)
+  :custom
+  (corfu-auto t)
+  (corfu-auto-delay 0.0)
+  (corfu-auto-prefix 1)
+  (corfu-cycle t)
+  (corfu-popupinfo-delay '(0.5 . 0.2))
+  :config
+  (corfu-popupinfo-mode))
+
+(use-package cape
+  :init
+  (add-hook 'completion-at-point-functions #'cape-file)
+  (add-hook 'completion-at-point-functions #'cape-dabbrev 90))
+
+(use-package nerd-icons-corfu
+  :after corfu
+  :demand t
+  :config
+  (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
 
 ;; Load after 1s of idle time rather than during startup.
 (use-package projectile
@@ -492,7 +552,7 @@ With PREFIX, keep showing the current buffer in the new window."
   :bind-keymap
   ("C-c p" . projectile-command-map)
   :custom
-  (projectile-completion-system 'helm)
+  (projectile-completion-system 'default)
   (projectile-project-search-path '("~/code"))
   (projectile-use-git-grep t)
   (projectile-switch-project-action #'projectile-dired)
@@ -530,7 +590,6 @@ With PREFIX, keep showing the current buffer in the new window."
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
- '(helm-minibuffer-history-key "M-p")
  '(safe-local-variable-values '((lsp-csharp-solution-file . "./NxCoreToPubSub.sln"))))
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
