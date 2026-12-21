@@ -4,9 +4,6 @@
 (defvar keelerm/default-variable-font-size 150)
 (defvar keelerm/org-directory "~/Documents/Dropbox/OrgFiles/")
 
-;; Make frame transparency overridable
-(defvar keelerm/frame-transparency '(95 . 95))
-
 ;; early-init.el disables GC during startup.  Once startup is done,
 ;; dial the threshold back down so collections are frequent but short.
 (add-hook 'emacs-startup-hook
@@ -120,8 +117,6 @@ With PREFIX, keep showing the current buffer in the new window."
 ;; Smooth pixel-based scrolling.
 (pixel-scroll-precision-mode 1)
 
-(set-frame-parameter (selected-frame) 'alpha keelerm/frame-transparency)
-(add-to-list 'default-frame-alist `(alpha . ,keelerm/frame-transparency))
 (set-frame-parameter (selected-frame) 'fullscreen 'maximized)
 (add-to-list 'default-frame-alist '(fullscreen . maximized))
 
@@ -133,13 +128,16 @@ With PREFIX, keep showing the current buffer in the new window."
 		    treemacs-mode-hook))
   (add-hook mode (lambda () (display-line-numbers-mode 0))))
 
-(set-face-attribute 'default nil :font "JetBrains Mono Medium" :height keelerm/default-font-size)
+;; Use :family/:weight rather than :font.  A :font spec has to be
+;; resolved against a graphical frame, and the daemon starts without
+;; one, so new frames silently fell back to the system monospace font.
+(set-face-attribute 'default nil :family "JetBrains Mono" :weight 'medium :height keelerm/default-font-size)
 
 ;; Set the fixed pitch face
-(set-face-attribute 'fixed-pitch nil :font "JetBrains Mono Medium" :height keelerm/default-font-size)
+(set-face-attribute 'fixed-pitch nil :family "JetBrains Mono" :weight 'medium :height keelerm/default-font-size)
 
 ;; Set the variable pitch face
-(set-face-attribute 'variable-pitch nil :font "JetBrains Mono Medium" :height keelerm/default-variable-font-size :weight 'regular)
+(set-face-attribute 'variable-pitch nil :family "JetBrains Mono" :weight 'regular :height keelerm/default-variable-font-size)
 
 (bind-key "C-x 2" 'keelerm/hsplit-last-buffer)
 (bind-key "C-x 3" 'keelerm/vsplit-last-buffer)
