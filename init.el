@@ -220,10 +220,11 @@ With PREFIX, keep showing the current buffer in the new window."
   :config
   (evil-commentary-mode))
 
-(use-package catppuccin-theme
+(use-package doom-themes
   :demand t
-  :custom (catppuccin-flavor 'mocha)
-  :config (load-theme 'catppuccin t))
+  ;; Soft background (#32302f), matching kitty and Neovim's gruvbox-material.
+  :custom (doom-gruvbox-dark-variant "soft")
+  :config (load-theme 'doom-gruvbox t))
 
 (use-package doom-modeline
   :hook (after-init . doom-modeline-mode)
