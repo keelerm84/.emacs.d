@@ -220,6 +220,15 @@ With PREFIX, keep showing the current buffer in the new window."
   :config
   (evil-commentary-mode))
 
+;; A terminal frame ignores `cursor-type', so evil's per-state cursors
+;; (box in normal, bar in insert) only show in the GUI.  This sends the
+;; terminal the escape codes for them instead.
+(use-package evil-terminal-cursor-changer
+  :after evil
+  :demand t
+  :config
+  (evil-terminal-cursor-changer-activate))
+
 (use-package doom-themes
   :demand t
   ;; Soft background (#32302f), matching kitty and Neovim's gruvbox-material.
