@@ -65,6 +65,13 @@ With PREFIX, keep showing the current buffer in the new window."
 ;; `:bind', `:hook', `:mode', `:commands' or package autoloads.
 (setq use-package-always-defer t)
 
+;; Emacs 31 warns when it loads a file without a `lexical-binding'
+;; cookie.  For installed packages (ob-swift, say) that's the author's
+;; to fix, and any local fix is lost on the next update, so drop
+;; the warning.
+(require 'warnings)
+(add-to-list 'warning-suppress-log-types '(files missing-lexbind-cookie))
+
 (setopt package-native-compile t)
 
 (use-package exec-path-from-shell
@@ -608,3 +615,7 @@ Opens the tree first if it isn't visible."
 (use-package rg)
 
 (use-package todoist)
+
+(let ((local (expand-file-name "~/.emacs.local.el")))
+  (when (file-exists-p local)
+    (load local nil 'nomessage)))

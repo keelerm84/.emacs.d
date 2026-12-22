@@ -125,6 +125,13 @@
   ;; `:bind', `:hook', `:mode', `:commands' or package autoloads.
   (setq use-package-always-defer t)
 
+  ;; Emacs 31 warns when it loads a file without a `lexical-binding'
+  ;; cookie.  For installed packages (ob-swift, say) that's the author's
+  ;; to fix, and any local fix is lost on the next update, so drop
+  ;; the warning.
+  (require 'warnings)
+  (add-to-list 'warning-suppress-log-types '(files missing-lexbind-cookie))
+
   #+end_src
 
 ** Updating Packages
@@ -1003,3 +1010,18 @@
      (use-package todoist)
 
    #+end_src
+
+* Machine-Local Config
+
+  Like =~/.zshrc.local=, =~/.emacs.local.el= holds setup for this machine
+  only: work in progress, private packages, anything that shouldn't be
+  in this repo or on other machines.  It loads last, so it can override
+  anything above.
+
+  #+begin_src emacs-lisp
+
+    (let ((local (expand-file-name "~/.emacs.local.el")))
+      (when (file-exists-p local)
+        (load local nil 'nomessage)))
+
+  #+end_src
