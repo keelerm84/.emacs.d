@@ -560,14 +560,6 @@ With PREFIX, keep showing the current buffer in the new window."
   :after magit
   :demand t)
 
-(use-package scry
-  :ensure nil
-  :load-path "~/code/keelerm84/scry.el"
-  ;; Load after 1s of idle time; the mode-line count appears then.
-  :defer 1
-  :config
-  (scry-mode-line-mode 1))
-
 (defun keelerm/treemacs-reveal ()
   "Show the treemacs tree with the current file selected.
 Opens the tree first if it isn't visible."
