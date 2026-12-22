@@ -220,9 +220,10 @@ With PREFIX, keep showing the current buffer in the new window."
   :config
   (evil-commentary-mode))
 
-(use-package doom-themes
+(use-package catppuccin-theme
   :demand t
-  :config (load-theme 'doom-gruvbox t))
+  :custom (catppuccin-flavor 'mocha)
+  :config (load-theme 'catppuccin t))
 
 (use-package doom-modeline
   :hook (after-init . doom-modeline-mode)

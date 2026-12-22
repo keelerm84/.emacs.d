@@ -346,9 +346,10 @@
 
    #+begin_src emacs-lisp
 
-     (use-package doom-themes
+     (use-package catppuccin-theme
        :demand t
-       :config (load-theme 'doom-gruvbox t))
+       :custom (catppuccin-flavor 'mocha)
+       :config (load-theme 'catppuccin t))
 
    #+end_src
 
