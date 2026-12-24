@@ -291,6 +291,8 @@ With PREFIX, keep showing the current buffer in the new window."
   (org-adapt-indentation t)
   (org-hide-leading-stars nil)
   (org-ellipsis " ▾")
+  (org-hide-emphasis-markers t)
+  (org-return-follows-link t)
   (org-startup-folded t)
 
   (org-agenda-start-with-log-mode t)
@@ -385,8 +387,7 @@ With PREFIX, keep showing the current buffer in the new window."
   (advice-add 'org-refile :after 'org-save-all-org-buffers))
 
 (defun keelerm/org-mode-visual-fill ()
-	;; About 80 columns: proportional text packs more onto a line.
-	(setq visual-fill-column-width 80
+	(setq visual-fill-column-width 100
 	      visual-fill-column-center-text t)
 	(visual-fill-column-mode 1))
 
@@ -394,7 +395,7 @@ With PREFIX, keep showing the current buffer in the new window."
 	:hook (org-mode . keelerm/org-mode-visual-fill))
 
 (defun keelerm/org-cycle-width ()
-	"Cycle this buffer's text width: 80 columns, 160, then the full window.
+	"Cycle this buffer's text width: 100 columns, 160, then the full window.
 Widths the window has no room for are skipped."
 	(interactive)
 	(unless (derived-mode-p 'org-mode)
@@ -407,7 +408,7 @@ Widths the window has no room for are skipped."
 	       (now (if visual-fill-column-mode
 			(or visual-fill-column-width fill-column)
 		      full))
-	       (next (cond ((>= now room) 80)
+	       (next (cond ((>= now room) 100)
 			   ((and (< now 160) (< 160 room)) 160)
 			   (t full))))
 	  (setq visual-fill-column-width next)
