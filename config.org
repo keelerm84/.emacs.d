@@ -627,6 +627,23 @@
 
     #+end_src
 
+** Draw Mermaid Diagrams
+
+   Show =mermaid= blocks as diagrams in every Org buffer. The file isn't
+   changed: =TAB= on a diagram shows its source, and =TAB= on the source's
+   first line shows the diagram. The drawing comes from Weft, so this does
+   nothing on a machine without it, and needs =mmdc= (Arch: =mermaid-cli=).
+
+   #+begin_src emacs-lisp
+
+     (defun keelerm/org-mode-diagrams ()
+       (when (require 'weft-diagram nil t)
+	 (weft-diagram-mode 1)))
+
+     (add-hook 'org-mode-hook #'keelerm/org-mode-diagrams)
+
+   #+end_src
+
 ** Configure Babel Languages
 
    To execute or export code in =org-mode= code blocks, you'll need to set up =org-babel-load-languages= for each language you'd like to use. [[https://orgmode.org/worg/org-contrib/babel/languages.html][This page]] documents all of the languages that you can use with =org-babel=.

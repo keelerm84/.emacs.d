@@ -464,6 +464,12 @@ Widths the window has no room for are skipped."
 (keelerm/leader-keys
 	"tw" '(keelerm/org-cycle-width :which-key "text width"))
 
+(defun keelerm/org-mode-diagrams ()
+  (when (require 'weft-diagram nil t)
+	 (weft-diagram-mode 1)))
+
+(add-hook 'org-mode-hook #'keelerm/org-mode-diagrams)
+
 (with-eval-after-load 'org
   (org-babel-do-load-languages
 	'org-babel-load-languages
