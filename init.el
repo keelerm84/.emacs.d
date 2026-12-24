@@ -1,7 +1,7 @@
 ;;; init.el --- Generated from config.org; edit that instead -*- lexical-binding: t -*-
 
 (defvar keelerm/default-font-size 150)
-(defvar keelerm/default-variable-font-size 150)
+(defvar keelerm/default-variable-font-size 165)
 (defvar keelerm/org-directory "~/Documents/Dropbox/OrgFiles/")
 
 ;; early-init.el disables GC during startup.  Once startup is done,
@@ -269,7 +269,11 @@ With PREFIX, keep showing the current buffer in the new window."
 ;; Prose in the proportional variable-pitch font; code blocks, tables,
 ;; dates and keywords stay fixed-pitch so they still line up.
 (use-package mixed-pitch
-  :hook (org-mode . mixed-pitch-mode))
+  :hook (org-mode . mixed-pitch-mode)
+  :custom
+  ;; Use variable-pitch's height too, not only its family, so
+  ;; keelerm/default-variable-font-size sizes the prose.
+  (mixed-pitch-set-height t))
 
 ;; org-modern swaps raw markup for small labels: #+begin_src becomes a
 ;; dim "src sql", tables get drawn rules, TODOs and dates become pills.
