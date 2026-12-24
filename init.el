@@ -293,6 +293,15 @@ With PREFIX, keep showing the current buffer in the new window."
                     org-modern-time-active org-modern-time-inactive))
       (add-to-list 'mixed-pitch-fixed-pitch-faces face))))
 
+;; Emphasis markers and link markup stay hidden except under the cursor,
+;; so *bold* and [[links]] can still be edited.
+(use-package org-appear
+  :hook (org-mode . org-appear-mode)
+  :custom
+  (org-appear-autoemphasis t)
+  (org-appear-autolinks t)
+  (org-appear-autosubmarkers t))
+
 (defun keelerm/org-capture-journal ()
   "Capture a timestamped entry into today's journal file."
   (interactive)
