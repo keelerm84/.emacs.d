@@ -272,6 +272,27 @@ With PREFIX, keep showing the current buffer in the new window."
 (use-package mixed-pitch
   :hook (org-mode . mixed-pitch-mode))
 
+;; org-modern swaps raw markup for small labels: #+begin_src becomes a
+;; dim "src sql", tables get drawn rules, TODOs and dates become pills.
+(use-package org-modern
+  :hook (org-mode . org-modern-mode)
+  :custom
+  (org-modern-star nil)                ; keep the heading stars
+  (org-modern-hide-stars nil)
+  ;; The fringe is far from the text in centred buffers, so no brackets.
+  (org-modern-block-fringe nil)
+  (org-modern-block-name '("" . ""))   ; hide #+begin_/#+end_ only
+  (org-modern-checkbox '((?X . "☑") (?- . "◫") (?\s . "☐")))
+  (org-modern-list '((?- . "•") (?+ . "◦")))
+  :config
+  ;; Keep the pills monospace under mixed-pitch.
+  (with-eval-after-load 'mixed-pitch
+    (dolist (face '(org-modern-label org-modern-tag org-modern-todo
+                    org-modern-done org-modern-priority org-modern-statistics
+                    org-modern-date-active org-modern-date-inactive
+                    org-modern-time-active org-modern-time-inactive))
+      (add-to-list 'mixed-pitch-fixed-pitch-faces face))))
+
 (defun keelerm/org-capture-journal ()
   "Capture a timestamped entry into today's journal file."
   (interactive)
@@ -380,7 +401,17 @@ With PREFIX, keep showing the current buffer in the new window."
        (todo "CANC"
              ((org-agenda-overriding-header "Cancelled Projects")))))))
   :config
-  (set-face-attribute 'org-quote nil :slant 'normal :background (face-background 'org-block) :extend t)
+  ;; Blocks sit on a darker panel. The begin line is a dim label and the
+  ;; end line is drawn in the panel colour, so it reads as padding.
+  (let ((panel "#2a2827") (dim "#7c6f64"))
+    (set-face-attribute 'org-block nil :background panel :extend t)
+    (set-face-attribute 'org-block-begin-line nil :foreground dim :background panel
+                        :slant 'normal :extend t)
+    (set-face-attribute 'org-block-end-line nil :foreground panel :background panel
+                        :extend t)
+    ;; Quotes read as prose: proportional italic in a softer colour.
+    (set-face-attribute 'org-quote nil :inherit 'variable-pitch :slant 'italic
+                        :foreground "#ddc7a1" :background panel :extend t))
 
   (require 'org-habit)
   (add-to-list 'org-modules 'org-habit)
