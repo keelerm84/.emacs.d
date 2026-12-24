@@ -144,7 +144,8 @@ With PREFIX, keep showing the current buffer in the new window."
 (set-face-attribute 'fixed-pitch nil :family "JetBrains Mono" :weight 'medium :height keelerm/default-font-size)
 
 ;; Set the variable pitch face
-(set-face-attribute 'variable-pitch nil :family "JetBrains Mono" :weight 'regular :height keelerm/default-variable-font-size)
+;; Proportional font for prose in Org (see mixed-pitch below).
+(set-face-attribute 'variable-pitch nil :family "Iosevka Aile" :weight 'regular :height keelerm/default-variable-font-size)
 
 (bind-key "C-x 2" 'keelerm/hsplit-last-buffer)
 (bind-key "C-x 3" 'keelerm/vsplit-last-buffer)
@@ -260,7 +261,14 @@ With PREFIX, keep showing the current buffer in the new window."
   (which-key-mode))
 
 (defun keelerm/org-mode-setup ()
-  (visual-line-mode 1))
+  (visual-line-mode 1)
+  ;; A little more room between lines for reading.
+  (setq-local line-spacing 0.2))
+
+;; Prose in the proportional variable-pitch font; code blocks, tables,
+;; dates and keywords stay fixed-pitch so they still line up.
+(use-package mixed-pitch
+  :hook (org-mode . mixed-pitch-mode))
 
 (defun keelerm/org-capture-journal ()
   "Capture a timestamped entry into today's journal file."
@@ -377,7 +385,8 @@ With PREFIX, keep showing the current buffer in the new window."
   (advice-add 'org-refile :after 'org-save-all-org-buffers))
 
 (defun keelerm/org-mode-visual-fill ()
-	(setq visual-fill-column-width 100
+	;; About 80 columns: proportional text packs more onto a line.
+	(setq visual-fill-column-width 80
 	      visual-fill-column-center-text t)
 	(visual-fill-column-mode 1))
 
