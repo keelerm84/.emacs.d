@@ -145,7 +145,8 @@ With PREFIX, keep showing the current buffer in the new window."
 
 ;; Set the variable pitch face
 ;; Proportional font for prose in Org (see mixed-pitch below). Literata
-;; comes from the AUR: yay -S ttf-literata-webfonts
+;; comes from the AUR: yay -S ttf-literata-git (not -webfonts, which
+;; installs web fonts that fontconfig never sees)
 (set-face-attribute 'variable-pitch nil :family "Literata" :weight 'regular :height keelerm/default-variable-font-size)
 
 (bind-key "C-x 2" 'keelerm/hsplit-last-buffer)
