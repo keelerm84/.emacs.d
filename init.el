@@ -236,11 +236,15 @@ With PREFIX, keep showing the current buffer in the new window."
   :config
   (evil-terminal-cursor-changer-activate))
 
+;; doom-gruvbox with gruvbox-material's softer colours, from themes/, to
+;; match kitty and Neovim. Soft background (#32302f).
 (use-package doom-themes
   :demand t
-  ;; Soft background (#32302f), matching kitty and Neovim's gruvbox-material.
-  :custom (doom-gruvbox-dark-variant "soft")
-  :config (load-theme 'doom-gruvbox t))
+  :config
+  (add-to-list 'custom-theme-load-path
+               (expand-file-name "themes" user-emacs-directory))
+  (setq doom-gruvbox-material-dark-variant "soft")
+  (load-theme 'doom-gruvbox-material t))
 
 (use-package doom-modeline
   :hook (after-init . doom-modeline-mode)
