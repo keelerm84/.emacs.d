@@ -393,6 +393,31 @@ With PREFIX, keep showing the current buffer in the new window."
 (use-package visual-fill-column
 	:hook (org-mode . keelerm/org-mode-visual-fill))
 
+(defun keelerm/org-cycle-width ()
+	"Cycle this buffer's text width: 80 columns, 160, then the full window.
+Widths the window has no room for are skipped."
+	(interactive)
+	(unless (derived-mode-p 'org-mode)
+	  (user-error "Not an Org buffer"))
+	(require 'visual-fill-column)
+	(let* ((full 10000)			; wider than any window: no margins
+	       (room (+ (window-width nil 'remap)
+			(or (car (window-margins)) 0)
+			(or (cdr (window-margins)) 0)))
+	       (now (if visual-fill-column-mode
+			(or visual-fill-column-width fill-column)
+		      full))
+	       (next (cond ((>= now room) 80)
+			   ((and (< now 160) (< 160 room)) 160)
+			   (t full))))
+	  (setq visual-fill-column-width next)
+	  (visual-fill-column-mode 1)
+	  (visual-fill-column-adjust)
+	  (message "Text width: %s" (if (< next room) next "full window"))))
+
+(keelerm/leader-keys
+	"tw" '(keelerm/org-cycle-width :which-key "text width"))
+
 (with-eval-after-load 'org
   (org-babel-do-load-languages
 	'org-babel-load-languages
