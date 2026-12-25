@@ -1,7 +1,7 @@
 ;;; init.el --- Generated from config.org; edit that instead -*- lexical-binding: t -*-
 
 (defvar keelerm/default-font-size 150)
-(defvar keelerm/default-variable-font-size 128) ; 17px
+(defvar keelerm/default-variable-font-size 150) ; 20px
 (defvar keelerm/org-directory "~/Documents/Dropbox/OrgFiles/")
 
 ;; early-init.el disables GC during startup.  Once startup is done,
@@ -276,7 +276,7 @@ With PREFIX, keep showing the current buffer in the new window."
   (mixed-pitch-set-height t)
   :config
   ;; mixed-pitch keeps fixed-pitch text at the default face's height, which
-  ;; is larger than the prose; give it the prose's height instead.
+  ;; need not match the prose; give it the prose's height instead.
   (defun keelerm/mixed-pitch-match-height ()
     (when mixed-pitch-mode
       (dolist (face mixed-pitch-fixed-pitch-faces)

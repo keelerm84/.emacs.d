@@ -42,7 +42,7 @@
   #+begin_src emacs-lisp
 
   (defvar keelerm/default-font-size 150)
-  (defvar keelerm/default-variable-font-size 128) ; 17px
+  (defvar keelerm/default-variable-font-size 150) ; 20px
   (defvar keelerm/org-directory "~/Documents/Dropbox/OrgFiles/")
 
   #+end_src
@@ -422,7 +422,7 @@
       (mixed-pitch-set-height t)
       :config
       ;; mixed-pitch keeps fixed-pitch text at the default face's height, which
-      ;; is larger than the prose; give it the prose's height instead.
+      ;; need not match the prose; give it the prose's height instead.
       (defun keelerm/mixed-pitch-match-height ()
         (when mixed-pitch-mode
           (dolist (face mixed-pitch-fixed-pitch-faces)
