@@ -145,8 +145,8 @@ With PREFIX, keep showing the current buffer in the new window."
 
 ;; Set the variable pitch face
 ;; Proportional font for prose in Org (see mixed-pitch below):
-;; Iosevka's slab-serif sibling, from pacman -S ttc-iosevka-etoile.
-(set-face-attribute 'variable-pitch nil :family "Iosevka Etoile" :weight 'regular :height keelerm/default-variable-font-size)
+;; from pacman -S ttf-fira-sans.
+(set-face-attribute 'variable-pitch nil :family "Fira Sans" :weight 'regular :height keelerm/default-variable-font-size)
 
 (bind-key "C-x 2" 'keelerm/hsplit-last-buffer)
 (bind-key "C-x 3" 'keelerm/vsplit-last-buffer)

@@ -254,8 +254,8 @@
 
      ;; Set the variable pitch face
      ;; Proportional font for prose in Org (see mixed-pitch below):
-     ;; Iosevka's slab-serif sibling, from pacman -S ttc-iosevka-etoile.
-     (set-face-attribute 'variable-pitch nil :family "Iosevka Etoile" :weight 'regular :height keelerm/default-variable-font-size)
+     ;; from pacman -S ttf-fira-sans.
+     (set-face-attribute 'variable-pitch nil :family "Fira Sans" :weight 'regular :height keelerm/default-variable-font-size)
    #+end_src
 
 * Keybinding Configuration
