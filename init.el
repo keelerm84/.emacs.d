@@ -1,7 +1,7 @@
 ;;; init.el --- Generated from config.org; edit that instead -*- lexical-binding: t -*-
 
 (defvar keelerm/default-font-size 150)
-(defvar keelerm/default-variable-font-size 165)
+(defvar keelerm/default-variable-font-size 128) ; 17px
 (defvar keelerm/org-directory "~/Documents/Dropbox/OrgFiles/")
 
 ;; early-init.el disables GC during startup.  Once startup is done,
@@ -273,7 +273,17 @@ With PREFIX, keep showing the current buffer in the new window."
   :custom
   ;; Use variable-pitch's height too, not only its family, so
   ;; keelerm/default-variable-font-size sizes the prose.
-  (mixed-pitch-set-height t))
+  (mixed-pitch-set-height t)
+  :config
+  ;; mixed-pitch keeps fixed-pitch text at the default face's height, which
+  ;; is larger than the prose; give it the prose's height instead.
+  (defun keelerm/mixed-pitch-match-height ()
+    (when mixed-pitch-mode
+      (dolist (face mixed-pitch-fixed-pitch-faces)
+        ;; mixed-pitch removes the remaps in this list when it turns off.
+        (push (face-remap-add-relative face :height keelerm/default-variable-font-size)
+              mixed-pitch-fixed-cookie))))
+  (add-hook 'mixed-pitch-mode-hook #'keelerm/mixed-pitch-match-height))
 
 ;; org-modern swaps raw markup for small labels: #+begin_src becomes a
 ;; dim "src sql", tables get drawn rules, TODOs and dates become pills.
